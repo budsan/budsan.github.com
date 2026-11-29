@@ -362,8 +362,9 @@
     var q = S && S.current;
     var show = canBlur(q);
     el.blurBtn.hidden = !show;
-    el.blurBtn.setAttribute('aria-pressed', blurOn ? 'true' : 'false');
-    el.blurBtn.textContent = blurOn ? 'Unblur plate' : 'Blur plate';
+    var on = !!(q && q.shownBlur); // what is on screen, which differs from blurOn if the blur failed to load
+    el.blurBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    el.blurBtn.textContent = on ? 'Unblur plate' : 'Blur plate';
     el.blurBtn.disabled = !S || S.answered || !S.ready;
   }
 
@@ -423,7 +424,8 @@
     node.style.transition = 'opacity ' + dur + 'ms ease';
     node.style.opacity = '1';
     later(function () {
-      Array.prototype.slice.call(el.holder.children).forEach(function (c) { if (c !== node) el.holder.removeChild(c); });
+      // Drop only the layers underneath: a newer fade may already sit on top of this one.
+      while (node.parentNode === el.holder && node.previousSibling) el.holder.removeChild(node.previousSibling);
       if (done) done();
     }, dur + 30);
   }
@@ -768,15 +770,16 @@
   el.blurBtn.addEventListener('click', function () {
     var q = S && S.current;
     if (!S || S.answered || !S.ready || !canBlur(q)) return;
-    blurOn = !blurOn;
+    blurOn = !q.shownBlur;
     try { localStorage.setItem('platesquiz.v2.blur', blurOn ? '1' : '0'); } catch (e) { /* ignore */ }
-    syncBlurBtn();
+
     // Wait for the blurred image (cached promise) so a missing file falls back to the sharp plate.
     var tok = S.token;
     var p = blurOn ? loadImage(q.plate.blurImg) : Promise.resolve(true);
     p.then(function (ok) {
       if (!S || S.token !== tok || S.answered) return;
       fadeTo(baseNode(q, !!ok), 250);
+      syncBlurBtn();
     });
   });
   el.frontToggle.addEventListener('change', function () { settings.front = el.frontToggle.checked; updateBestLine(); });
