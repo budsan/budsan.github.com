@@ -18,7 +18,9 @@
     submit: $('submit-btn'), skip: $('skip-btn'), typeHint: $('type-hint'),
     feedback: $('feedback'), verdict: $('fb-verdict'), why: $('fb-why'),
     fbName: $('fb-name'), fbDef: $('fb-def'), fbTrivia: $('fb-trivia'),
+    fbWiki: $('fb-wiki'), moreTrivia: $('more-trivia'),
     next: $('next-btn'),
+    live: $('live'), endH: $('end-h'),
     endScore: $('end-score'), endMsg: $('end-msg'), review: $('end-review'),
     again: $('again-btn'), menu: $('menu-btn')
   };
@@ -31,6 +33,18 @@
   } catch (e) { /* sin almacenamiento: seguimos con los valores por defecto */ }
 
   let game = null; // { questions, i, score, misses, answered }
+  let trivia = { list: [], i: 0 };
+
+  // Rellena `target` con la situación; cada turno de diálogo (\n) va en su propia
+  // línea, y los que empiezan por raya llevan sangría francesa.
+  function fillSituation(target, text) {
+    target.replaceChildren(...text.split('\n').map(line => {
+      const p = document.createElement('p');
+      p.textContent = line;
+      if (line.startsWith('—')) p.className = 'dlg';
+      return p;
+    }));
+  }
 
   // ---------- utilidades ----------
   function shuffle(a) {
@@ -41,7 +55,6 @@
     }
     return a;
   }
-  const pick = a => a[Math.floor(Math.random() * a.length)];
 
   // minúsculas, sin acentos ni signos: «Ángel» y "angel" son iguales
   function norm(s) {
@@ -95,13 +108,16 @@
     el.qCount.textContent = (game.i + 1) + ' / ' + total;
     el.scoreLive.textContent = 'Aciertos: ' + game.score;
     el.barFill.style.width = (game.i / total * 100) + '%';
-    el.qText.textContent = q.t;
+    fillSituation(el.qText, q.t);
     el.feedback.hidden = true;
 
     if (settings.diff === 'easy') {
       el.form.hidden = true;
       el.options.hidden = false;
-      const others = shuffle(FAL.filter(f => f.id !== q.f)).slice(0, 3);
+      // los distractores nunca incluyen la correcta ni falacias fáciles de confundir con ella
+      const bad = new Set([q.f, ...(byId[q.f].confunde || []),
+        ...FAL.filter(g => (g.confunde || []).includes(q.f)).map(g => g.id)]);
+      const others = shuffle(FAL.filter(f => !bad.has(f.id))).slice(0, 3);
       const opts = shuffle([byId[q.f], ...others]);
       el.options.replaceChildren(...opts.map((f, n) => {
         const b = document.createElement('button');
@@ -122,9 +138,13 @@
       el.submit.hidden = false;
       el.skip.hidden = false;
       el.typeHint.textContent = '';
+      clearTimeout(blurTimer);
       closeSuggest();
-      el.answer.focus();
+      el.answer.focus({ preventScroll: true });
+      return;
     }
+    // el foco pasa a la situación para que teclado y lector de pantalla no se pierdan
+    el.qText.focus({ preventScroll: true });
   }
 
   function answer(chosenId) {
@@ -159,12 +179,24 @@
     el.why.textContent = q.w;
     el.fbName.textContent = f.nombre;
     el.fbDef.textContent = f.def;
-    el.fbTrivia.textContent = pick(f.trivia);
+    // el primer dato se elige al azar; «Otro dato» recorre los demás en orden
+    trivia = { list: f.trivia, i: Math.floor(Math.random() * f.trivia.length) };
+    el.fbTrivia.textContent = trivia.list[trivia.i];
+    el.moreTrivia.hidden = f.trivia.length < 2;
+    el.fbWiki.href = f.wiki;
+    el.fbWiki.setAttribute('aria-label', 'Saber más sobre «' + f.nombre + '» en Wikipedia (se abre en una pestaña nueva)');
     el.next.textContent = game.i + 1 < game.questions.length ? 'Siguiente' : 'Ver resultado';
     el.feedback.hidden = false;
     el.barFill.style.width = ((game.i + 1) / game.questions.length * 100) + '%';
-    el.next.focus();
-    el.feedback.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    // anuncio para lectores de pantalla (la región vive siempre en el DOM)
+    el.live.textContent = el.verdict.textContent + '. ' + q.w;
+    el.next.focus({ preventScroll: true });
+    // si el resultado no cabe en pantalla, alinea su inicio (el veredicto) arriba
+    const r = el.feedback.getBoundingClientRect();
+    if (r.top < 0 || r.bottom > window.innerHeight) {
+      const calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      el.verdict.scrollIntoView({ block: 'start', behavior: calm ? 'auto' : 'smooth' });
+    }
   }
 
   function next() {
@@ -200,7 +232,7 @@
         const f = byId[m.q.f];
         s.textContent = f.nombre;
         const bq = document.createElement('blockquote');
-        bq.textContent = m.q.t;
+        fillSituation(bq, m.q.t);
         const p = document.createElement('p');
         p.textContent = m.q.w;
         d.append(s, bq, p);
@@ -208,27 +240,37 @@
       }
     }
     window.scrollTo({ top: 0 });
+    el.endH.focus({ preventScroll: true });
   }
 
   // ---------- autocompletado (modo medio) ----------
-  let matches = [];
+  let matches = [];   // [{ f, via }]; via = alias que ha coincidido, si no es el nombre
   let active = -1;
+  let blurTimer = 0;
 
+  // Cada palabra escrita debe ser el inicio de alguna palabra del nombre o alias,
+  // sin importar el orden: «escoces verdadero» encuentra «Ningún verdadero escocés».
   function search(q) {
     const nq = norm(q);
     if (!nq) return [];
+    const tokens = nq.split(' ');
     const res = [];
     for (const f of FAL) {
-      let best = 99;
-      for (const k of keys[f.id]) {
-        if (k.startsWith(nq)) best = Math.min(best, 0);
-        else if (k.split(' ').some(w => w.startsWith(nq))) best = Math.min(best, 1);
-        else if (k.includes(nq)) best = Math.min(best, 2);
-      }
-      if (best < 99) res.push({ f, best });
+      const labels = [f.nombre, ...(f.alias || [])];
+      let best = 99, via = null;
+      keys[f.id].forEach((k, n) => {
+        const words = k.split(' ');
+        let score = 99;
+        if (k.startsWith(nq)) score = 0;
+        else if (tokens.every(t => words.some(w => w.startsWith(t)))) score = 1;
+        else if (k.includes(nq)) score = 2;
+        // en caso de empate gana el nombre canónico (n = 0 va primero)
+        if (score < best) { best = score; via = n > 0 ? labels[n] : null; }
+      });
+      if (best < 99) res.push({ f, best, via });
     }
     res.sort((a, b) => a.best - b.best || a.f.nombre.localeCompare(b.f.nombre, 'es'));
-    return res.map(r => r.f);
+    return res;
   }
 
   function highlight(name, q) {
@@ -247,6 +289,7 @@
   }
 
   function renderSuggest() {
+    clearTimeout(blurTimer);
     matches = search(el.answer.value);
     active = -1;
     el.suggest.replaceChildren();
@@ -256,12 +299,18 @@
       return;
     }
     el.typeHint.textContent = '';
-    matches.forEach((f, n) => {
+    matches.forEach(({ f, via }, n) => {
       const li = document.createElement('li');
       li.id = 'sg-' + n;
       li.setAttribute('role', 'option');
       li.setAttribute('aria-selected', 'false');
       li.append(highlight(f.nombre, el.answer.value));
+      if (via) {
+        const v = document.createElement('span');
+        v.className = 'via';
+        v.textContent = ' · ' + via;
+        li.append(v);
+      }
       // mousedown evita que el input pierda el foco antes del click
       li.addEventListener('mousedown', e => e.preventDefault());
       li.addEventListener('click', () => chooseSuggestion(n));
@@ -290,7 +339,7 @@
   }
 
   function chooseSuggestion(n) {
-    el.answer.value = matches[n].nombre;
+    el.answer.value = matches[n].f.nombre;
     closeSuggest();
     el.typeHint.textContent = '';
     el.answer.focus();
@@ -302,7 +351,7 @@
     if (!nq) return null;
     for (const f of FAL) if (keys[f.id].includes(nq)) return f.id;
     const found = search(el.answer.value);
-    return found.length === 1 ? found[0].id : null;
+    return found.length === 1 ? found[0].f.id : null;
   }
 
   // ---------- eventos ----------
@@ -318,12 +367,17 @@
   });
   el.startBtn.addEventListener('click', startGame);
   el.again.addEventListener('click', startGame);
-  el.menu.addEventListener('click', () => show('start'));
-  el.home.addEventListener('click', () => show('start'));
+  const goHome = () => { show('start'); el.startBtn.focus({ preventScroll: true }); };
+  el.menu.addEventListener('click', goHome);
+  el.home.addEventListener('click', goHome);
   el.next.addEventListener('click', next);
+  el.moreTrivia.addEventListener('click', () => {
+    trivia.i = (trivia.i + 1) % trivia.list.length;
+    el.fbTrivia.textContent = trivia.list[trivia.i];
+  });
 
   el.answer.addEventListener('input', renderSuggest);
-  el.answer.addEventListener('blur', () => setTimeout(closeSuggest, 100));
+  el.answer.addEventListener('blur', () => { blurTimer = setTimeout(closeSuggest, 100); });
   el.answer.addEventListener('keydown', e => {
     if (e.key === 'ArrowDown') { e.preventDefault(); if (el.suggest.hidden) renderSuggest(); setActive(active + 1); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); setActive(active - 1); }
