@@ -16,19 +16,27 @@
     qText: $('q-text'), options: $('options'),
     form: $('type-form'), answer: $('answer'), suggest: $('suggest'),
     submit: $('submit-btn'), skip: $('skip-btn'), typeHint: $('type-hint'),
-    feedback: $('feedback'), verdict: $('fb-verdict'), why: $('fb-why'),
+    feedback: $('feedback'), verdict: $('fb-verdict'), why: $('fb-why'), contrast: $('fb-contrast'),
     fbName: $('fb-name'), fbDef: $('fb-def'), fbTrivia: $('fb-trivia'),
+    fbAka: $('fb-aka'), fbAkaList: $('fb-aka-list'),
+    fbOrigLang: $('fb-orig-lang'), fbOrigList: $('fb-orig-list'),
     fbWiki: $('fb-wiki'), moreTrivia: $('more-trivia'),
     next: $('next-btn'),
     live: $('live'), endH: $('end-h'),
     endScore: $('end-score'), endMsg: $('end-msg'), review: $('end-review'),
-    again: $('again-btn'), menu: $('menu-btn')
+    study: $('screen-study'), studyBtn: $('study-btn'), studySelect: $('study-select'),
+    studyName: $('study-name'), studyDef: $('study-def'),
+    studyOrigLang: $('study-orig-lang'), studyOrigList: $('study-orig-list'),
+    studyAka: $('study-aka'), studyAkaList: $('study-aka-list'),
+    studyExamples: $('study-examples'), studyTrivia: $('study-trivia'), studyWiki: $('study-wiki'),
+    studyPrev: $('study-prev'), studyNext: $('study-next'), studyCount: $('study-count'),
+    again: $('again-btn'), retry: $('retry-btn'), menu: $('menu-btn')
   };
 
   const settings = { diff: 'easy', len: '10' };
   try {
     const saved = JSON.parse(localStorage.getItem('falacias-settings') || '{}');
-    if (saved.diff === 'easy' || saved.diff === 'medium') settings.diff = saved.diff;
+    if (['easy', 'medium', 'hard'].includes(saved.diff)) settings.diff = saved.diff;
     if (['10', '20', 'all'].includes(saved.len)) settings.len = saved.len;
   } catch (e) { /* sin almacenamiento: seguimos con los valores por defecto */ }
 
@@ -46,6 +54,18 @@
     }));
   }
 
+  // falacias fáciles de confundir entre sí (la relación vale en los dos sentidos)
+  function isNear(a, b) {
+    return !!(byId[a] && byId[b]) &&
+      ((byId[a].confunde || []).includes(b) || (byId[b].confunde || []).includes(a));
+  }
+
+  function chip(text) {
+    const li = document.createElement('li');
+    li.textContent = text;
+    return li;
+  }
+
   // ---------- utilidades ----------
   function shuffle(a) {
     a = a.slice();
@@ -61,12 +81,23 @@
     return s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
       .replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
   }
-  const keys = Object.fromEntries(FAL.map(f => [f.id, [f.nombre, ...(f.alias || [])].map(norm)]));
+  // nombres que pueden salir como sugerencia: el principal primero.
+  // En difícil solo valen los del idioma original.
+  function labelsOf(f) {
+    if (settings.diff === 'hard') return f.original;
+    const all = [f.nombre, ...f.original, ...(f.alias || []), ...(f.relacionados || [])];
+    return all.filter((l, i) => all.findIndex(o => norm(o) === norm(l)) === i);
+  }
+  // variantes que solo sirven para buscar
+  function hiddenOf(f) {
+    return settings.diff === 'hard' ? [] : f.variantes || [];
+  }
 
   function show(screen) {
     el.start.hidden = screen !== 'start';
     el.quiz.hidden = screen !== 'quiz';
     el.end.hidden = screen !== 'end';
+    el.study.hidden = screen !== 'study';
     el.home.hidden = screen === 'start';
     el.body.dataset.screen = screen;
   }
@@ -79,6 +110,43 @@
 
   function saveSettings() {
     try { localStorage.setItem('falacias-settings', JSON.stringify(settings)); } catch (e) { /* ignorar */ }
+  }
+
+  // ---------- estudiar ----------
+  let studyAt = 0; // se recuerda la ficha al volver del menú
+
+  function renderStudy(i) {
+    studyAt = (i + FAL.length) % FAL.length;
+    const f = FAL[studyAt];
+    el.studySelect.value = String(studyAt);
+    el.studyCount.textContent = (studyAt + 1) + ' / ' + FAL.length;
+    el.studyName.textContent = f.nombre;
+    el.studyDef.textContent = f.def;
+    el.studyOrigLang.textContent = f.idioma;
+    el.studyOrigList.replaceChildren(...f.original.map(chip));
+    el.studyAka.hidden = !(f.alias || []).length;
+    el.studyAkaList.replaceChildren(...(f.alias || []).map(chip));
+    el.studyExamples.replaceChildren(...ENT.filter(e => e.f === f.id).map(e => {
+      const box = document.createElement('div');
+      const quote = document.createElement('blockquote');
+      quote.className = 'situation';
+      fillSituation(quote, e.t);
+      const why = document.createElement('p');
+      why.className = 'study-why';
+      why.textContent = e.w;
+      box.append(quote, why);
+      return box;
+    }));
+    el.studyTrivia.replaceChildren(...f.trivia.map(chip));
+    el.studyWiki.href = f.wiki;
+  }
+
+  // al cambiar de ficha se vuelve arriba y el foco va a su título
+  function goStudy(i) {
+    show('study');
+    renderStudy(i);
+    window.scrollTo({ top: 0 });
+    el.studyName.focus({ preventScroll: true });
   }
 
   // ---------- partida ----------
@@ -95,8 +163,8 @@
     return list;
   }
 
-  function startGame() {
-    game = { questions: buildQuestions(), i: 0, score: 0, misses: [], answered: false };
+  function startGame(questions) {
+    game = { questions: questions || buildQuestions(), i: 0, score: 0, misses: [], answered: false };
     show('quiz');
     renderQuestion();
   }
@@ -115,9 +183,7 @@
       el.form.hidden = true;
       el.options.hidden = false;
       // los distractores nunca incluyen la correcta ni falacias fáciles de confundir con ella
-      const bad = new Set([q.f, ...(byId[q.f].confunde || []),
-        ...FAL.filter(g => (g.confunde || []).includes(q.f)).map(g => g.id)]);
-      const others = shuffle(FAL.filter(f => !bad.has(f.id))).slice(0, 3);
+      const others = shuffle(FAL.filter(f => f.id !== q.f && !isNear(f.id, q.f))).slice(0, 3);
       const opts = shuffle([byId[q.f], ...others]);
       el.options.replaceChildren(...opts.map((f, n) => {
         const b = document.createElement('button');
@@ -138,10 +204,14 @@
       el.submit.hidden = false;
       el.skip.hidden = false;
       el.typeHint.textContent = '';
+      el.answer.placeholder = settings.diff === 'hard'
+        ? 'Nombre original (latín o inglés)…' : 'Escribe para buscar…';
       clearTimeout(blurTimer);
       closeSuggest();
-      el.answer.focus({ preventScroll: true });
-      return;
+      if (!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches)) {
+        el.answer.focus({ preventScroll: true });
+        return;
+      }
     }
     // el foco pasa a la situación para que teclado y lector de pantalla no se pierdan
     el.qText.focus({ preventScroll: true });
@@ -172,13 +242,24 @@
     }
 
     const f = byId[q.f];
-    el.verdict.className = 'verdict ' + (ok ? 'ok' : 'no');
-    el.verdict.textContent = ok
-      ? '¡Correcto!'
-      : (chosenId ? 'Incorrecto. La respuesta era: ' + f.nombre : 'Sin respuesta. Era: ' + f.nombre);
+    // en fácil nunca se ofrecen falacias parecidas, así que «casi» solo sale al escribir
+    const near = !ok && isNear(chosenId, q.f);
+    if (near && settings.diff !== 'easy') el.answer.className = 'near';
+    el.verdict.className = 'verdict ' + (ok ? 'ok' : near ? 'near' : 'no');
+    el.verdict.textContent = ok ? '¡Correcto!'
+      : near ? 'Casi. Aquí encaja mejor: ' + f.nombre
+      : chosenId ? 'Incorrecto. La respuesta era: ' + f.nombre
+      : 'Sin respuesta. Era: ' + f.nombre;
     el.why.textContent = q.w;
+    el.contrast.hidden = !near;
+    el.contrast.textContent = near
+      ? 'Elegiste ' + byId[chosenId].nombre + ', que está muy cerca: ' + byId[chosenId].def : '';
     el.fbName.textContent = f.nombre;
     el.fbDef.textContent = f.def;
+    el.fbOrigLang.textContent = f.idioma;
+    el.fbOrigList.replaceChildren(...f.original.map(chip));
+    el.fbAka.hidden = !(f.alias || []).length;
+    el.fbAkaList.replaceChildren(...(f.alias || []).map(chip));
     // el primer dato se elige al azar; «Otro dato» recorre los demás en orden
     trivia = { list: f.trivia, i: Math.floor(Math.random() * f.trivia.length) };
     el.fbTrivia.textContent = trivia.list[trivia.i];
@@ -189,7 +270,7 @@
     el.feedback.hidden = false;
     el.barFill.style.width = ((game.i + 1) / game.questions.length * 100) + '%';
     // anuncio para lectores de pantalla (la región vive siempre en el DOM)
-    el.live.textContent = el.verdict.textContent + '. ' + q.w;
+    el.live.textContent = el.verdict.textContent + '. ' + q.w + ' ' + el.contrast.textContent;
     el.next.focus({ preventScroll: true });
     // si el resultado no cabe en pantalla, alinea su inicio (el veredicto) arriba
     const r = el.feedback.getBoundingClientRect();
@@ -222,6 +303,7 @@
       'Las falacias son traicioneras. Revisa las explicaciones y prueba de nuevo.';
 
     el.review.replaceChildren();
+    el.retry.hidden = !game.misses.length;
     if (game.misses.length) {
       const h = document.createElement('h3');
       h.textContent = 'Para repasar (' + game.misses.length + ')';
@@ -236,6 +318,18 @@
         const p = document.createElement('p');
         p.textContent = m.q.w;
         d.append(s, bq, p);
+        // qué respondiste frente a lo que era, con las dos definiciones
+        const line = (title, text) => {
+          const row = document.createElement('p');
+          const b = document.createElement('strong');
+          b.textContent = title;
+          row.append(b, text);
+          d.append(row);
+        };
+        const mine = byId[m.chosen];
+        if (mine) line('Respondiste: ' + mine.nombre + '. ', mine.def);
+        else line('No respondiste.', '');
+        line('Era: ' + f.nombre + '. ', f.def);
         el.review.append(d);
       }
     }
@@ -244,9 +338,11 @@
   }
 
   // ---------- autocompletado (modo medio) ----------
-  let matches = [];   // [{ f, via }]; via = alias que ha coincidido, si no es el nombre
+  let matches = [];   // [{ f, label }]; label = nombre o alias que ha coincidido
   let active = -1;
   let blurTimer = 0;
+  let announceTimer = 0;
+  const MAX_ROWS = 10;
 
   // Cada palabra escrita debe ser el inicio de alguna palabra del nombre o alias,
   // sin importar el orden: «escoces verdadero» encuentra «Ningún verdadero escocés».
@@ -254,23 +350,37 @@
     const nq = norm(q);
     if (!nq) return [];
     const tokens = nq.split(' ');
-    const res = [];
+    const score = label => {
+      const k = norm(label);
+      const words = k.split(' ');
+      if (k.startsWith(nq)) return 0;
+      if (tokens.every(t => words.some(w => w.startsWith(t)))) return 1;
+      return k.includes(nq) ? 2 : 99;
+    };
+    const groups = [];
     for (const f of FAL) {
-      const labels = [f.nombre, ...(f.alias || [])];
-      let best = 99, via = null;
-      keys[f.id].forEach((k, n) => {
-        const words = k.split(' ');
-        let score = 99;
-        if (k.startsWith(nq)) score = 0;
-        else if (tokens.every(t => words.some(w => w.startsWith(t)))) score = 1;
-        else if (k.includes(nq)) score = 2;
-        // en caso de empate gana el nombre canónico (n = 0 va primero)
-        if (score < best) { best = score; via = n > 0 ? labels[n] : null; }
-      });
-      if (best < 99) res.push({ f, best, via });
+      const hits = labelsOf(f).map(label => ({ f, label, s: score(label) })).filter(h => h.s < 99);
+      // si solo coincide una variante oculta, se ofrece el nombre principal
+      if (!hits.length) {
+        const s = Math.min(99, ...hiddenOf(f).map(score));
+        if (s < 99) hits.push({ f, label: f.nombre, s });
+      }
+      if (hits.length) groups.push({ f, hits, best: Math.min(...hits.map(h => h.s)) });
     }
-    res.sort((a, b) => a.best - b.best || a.f.nombre.localeCompare(b.f.nombre, 'es'));
-    return res;
+    // las filas de una misma falacia van juntas, la mejor coincidencia primero
+    groups.sort((a, b) => a.best - b.best || a.f.nombre.localeCompare(b.f.nombre, 'es'));
+    const all = groups.flatMap(g => g.hits.sort((a, b) => a.s - b.s));
+    // las coincidencias a mitad de palabra solo sirven si no hay nada mejor
+    const good = all.filter(h => h.s < 2);
+    return good.length ? good : (nq.length < 3 ? [] : all);
+  }
+
+  // recorta a `max` filas repartiéndolas por turnos, para que no acapare una falacia
+  function limit(rows, max) {
+    const seen = {};
+    const turn = rows.map((r, i) => ({ i, n: seen[r.f.id] = (seen[r.f.id] || 0) + 1 }));
+    const keep = new Set(turn.sort((a, b) => a.n - b.n || a.i - b.i).slice(0, max).map(t => t.i));
+    return rows.filter((r, i) => keep.has(i));
   }
 
   function highlight(name, q) {
@@ -290,37 +400,58 @@
 
   function renderSuggest() {
     clearTimeout(blurTimer);
-    matches = search(el.answer.value);
+    clearTimeout(announceTimer);
+    const found = search(el.answer.value);
+    matches = limit(found, MAX_ROWS);
     active = -1;
     el.suggest.replaceChildren();
     if (!matches.length) {
       closeSuggest();
-      if (el.answer.value.trim()) el.typeHint.textContent = 'No hay coincidencias. Prueba con otra palabra.';
+      if (el.answer.value.trim()) el.typeHint.textContent = settings.diff === 'hard'
+        ? 'No hay coincidencias. Usa el nombre original, en latín o inglés.'
+        : 'No hay coincidencias. Prueba con otra palabra.';
       return;
     }
     el.typeHint.textContent = '';
-    matches.forEach(({ f, via }, n) => {
+    matches.forEach(({ f, label }, n) => {
       const li = document.createElement('li');
       li.id = 'sg-' + n;
       li.setAttribute('role', 'option');
       li.setAttribute('aria-selected', 'false');
-      li.append(highlight(f.nombre, el.answer.value));
-      if (via) {
+      li.append(highlight(label, el.answer.value));
+      // en difícil no se enseña la traducción: sería una pista
+      if (settings.diff !== 'hard' && label !== f.nombre) {
         const v = document.createElement('span');
         v.className = 'via';
-        v.textContent = ' · ' + via;
+        const arrow = document.createElement('span');
+        arrow.setAttribute('aria-hidden', 'true');
+        arrow.textContent = ' → ';
+        const es = document.createElement('span');
+        es.className = 'sr-only';
+        es.textContent = ', es ';
+        v.append(arrow, es, f.nombre);
         li.append(v);
       }
-      // mousedown evita que el input pierda el foco antes del click
-      li.addEventListener('mousedown', e => e.preventDefault());
+      li.addEventListener('mousemove', () => { if (active !== n) setActive(n, false); });
       li.addEventListener('click', () => chooseSuggestion(n));
       el.suggest.append(li);
     });
+    if (found.length > matches.length) {
+      const more = document.createElement('li');
+      more.className = 'more';
+      more.setAttribute('role', 'presentation');
+      more.textContent = 'Hay ' + (found.length - matches.length) + ' más: sigue escribiendo.';
+      el.suggest.append(more);
+    }
     el.suggest.hidden = false;
     el.answer.setAttribute('aria-expanded', 'true');
+    // se anuncia cuántas hay cuando se deja de escribir un momento
+    const count = matches.length === 1 ? '1 sugerencia' : matches.length + ' sugerencias';
+    announceTimer = setTimeout(() => { el.live.textContent = count; }, 500);
   }
 
   function closeSuggest() {
+    clearTimeout(announceTimer);
     el.suggest.hidden = true;
     el.suggest.replaceChildren();
     el.answer.setAttribute('aria-expanded', 'false');
@@ -329,17 +460,17 @@
     active = -1;
   }
 
-  function setActive(n) {
-    const items = el.suggest.children;
+  function setActive(n, scroll = true) {
+    const items = el.suggest.querySelectorAll('[role="option"]');
     if (!items.length) return;
     active = (n + items.length) % items.length;
     for (let i = 0; i < items.length; i++) items[i].setAttribute('aria-selected', String(i === active));
     el.answer.setAttribute('aria-activedescendant', items[active].id);
-    items[active].scrollIntoView({ block: 'nearest' });
+    if (scroll) items[active].scrollIntoView({ block: 'nearest' });
   }
 
   function chooseSuggestion(n) {
-    el.answer.value = matches[n].f.nombre;
+    el.answer.value = matches[n].label;
     closeSuggest();
     el.typeHint.textContent = '';
     el.answer.focus();
@@ -349,9 +480,9 @@
   function resolveAnswer() {
     const nq = norm(el.answer.value);
     if (!nq) return null;
-    for (const f of FAL) if (keys[f.id].includes(nq)) return f.id;
-    const found = search(el.answer.value);
-    return found.length === 1 ? found[0].f.id : null;
+    for (const f of FAL) if ([...labelsOf(f), ...hiddenOf(f)].some(l => norm(l) === nq)) return f.id;
+    const found = new Set(search(el.answer.value).map(h => h.f.id));
+    return found.size === 1 ? [...found][0] : null;
   }
 
   // ---------- eventos ----------
@@ -365,8 +496,20 @@
     if (!b) return;
     settings.len = b.dataset.len; syncSettingsUI(); saveSettings();
   });
-  el.startBtn.addEventListener('click', startGame);
-  el.again.addEventListener('click', startGame);
+  el.startBtn.addEventListener('click', () => startGame());
+  el.again.addEventListener('click', () => startGame());
+  el.studySelect.append(...FAL.map((f, i) => new Option((i + 1) + '. ' + f.nombre, i)));
+  el.studyBtn.addEventListener('click', () => goStudy(studyAt));
+  el.studySelect.addEventListener('change', () => renderStudy(Number(el.studySelect.value)));
+  el.studyPrev.addEventListener('click', () => goStudy(studyAt - 1));
+  el.studyNext.addEventListener('click', () => goStudy(studyAt + 1));
+  // flechas izquierda y derecha para pasar de ficha (el desplegable usa las suyas)
+  document.addEventListener('keydown', e => {
+    if (el.study.hidden || e.target === el.studySelect || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === 'ArrowLeft') goStudy(studyAt - 1);
+    else if (e.key === 'ArrowRight') goStudy(studyAt + 1);
+  });
+  el.retry.addEventListener('click', () => startGame(shuffle(game.misses.map(m => m.q))));
   const goHome = () => { show('start'); el.startBtn.focus({ preventScroll: true }); };
   el.menu.addEventListener('click', goHome);
   el.home.addEventListener('click', goHome);
@@ -376,6 +519,8 @@
     el.fbTrivia.textContent = trivia.list[trivia.i];
   });
 
+  // en toda la lista (también su barra): así el campo no pierde el foco
+  el.suggest.addEventListener('mousedown', e => e.preventDefault());
   el.answer.addEventListener('input', renderSuggest);
   el.answer.addEventListener('blur', () => { blurTimer = setTimeout(closeSuggest, 100); });
   el.answer.addEventListener('keydown', e => {
@@ -398,9 +543,14 @@
         : 'Escribe el nombre de una falacia.';
       return;
     }
+    const typed = norm(el.answer.value);
+    const names = [...labelsOf(byId[id]), ...hiddenOf(byId[id])];
+    if (!names.some(l => norm(l) === typed)) el.answer.value = labelsOf(byId[id])[0];
     answer(id);
   });
   el.skip.addEventListener('click', () => answer(null));
+  // si el campo perdiera el foco, la lista se cerraría y los botones se moverían
+  for (const b of [el.submit, el.skip]) b.addEventListener('mousedown', e => e.preventDefault());
 
   // atajos 1-4 en modo fácil
   document.addEventListener('keydown', e => {

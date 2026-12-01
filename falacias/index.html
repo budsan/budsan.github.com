@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<meta name="description" content="Quiz de falacias lógicas: identifica qué falacia hay en cada situación. Modo fácil con 4 opciones y modo medio con autocompletado.">
+<meta name="description" content="Quiz de falacias lógicas: identifica qué falacia hay en cada situación. Modo fácil con 4 opciones, medio con autocompletado y difícil con el nombre original.">
 <title>Quiz de falacias</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23b4472f'/%3E%3Ctext x='32' y='46' font-family='Georgia,serif' font-weight='700' font-size='44' text-anchor='middle' fill='%23fff'%3E%C2%BF?%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
@@ -28,6 +28,8 @@
           <strong>Fácil</strong><span class="sub">Elige entre 4 opciones</span></button>
         <button type="button" class="seg-btn" data-diff="medium" aria-pressed="false">
           <strong>Medio</strong><span class="sub">Escribe la falacia con autocompletado</span></button>
+        <button type="button" class="seg-btn" data-diff="hard" aria-pressed="false">
+          <strong>Difícil</strong><span class="sub">Solo se acepta el nombre original, como buen pedante</span></button>
       </div>
     </fieldset>
 
@@ -42,6 +44,37 @@
 
     <button type="button" id="start-btn" class="primary">Empezar</button>
     <p class="meta" id="start-meta"></p>
+    <button type="button" id="study-btn" class="ghost">Estudiar</button>
+  </section>
+
+  <!-- ESTUDIAR -->
+  <section id="screen-study" class="card" aria-label="Estudiar" hidden>
+    <label class="study-pick">
+      <span class="sr-only">Elegir falacia</span>
+      <select id="study-select"></select>
+    </label>
+    <h2 id="study-name" tabindex="-1"></h2>
+    <p id="study-def" class="study-def"></p>
+    <div class="aka">
+      <p class="kicker">Nombre original (<span id="study-orig-lang"></span>)</p>
+      <ul id="study-orig-list"></ul>
+    </div>
+    <div id="study-aka" class="aka">
+      <p class="kicker">También se conoce como</p>
+      <ul id="study-aka-list"></ul>
+    </div>
+    <h3>Ejemplos</h3>
+    <div id="study-examples"></div>
+    <div class="trivia">
+      <p class="kicker">¿Sabías que…?</p>
+      <ul id="study-trivia"></ul>
+    </div>
+    <p><a id="study-wiki" class="wiki" href="#" target="_blank" rel="noopener noreferrer">Saber más en Wikipedia &#8599;</a></p>
+    <div class="study-nav">
+      <button type="button" id="study-prev" class="ghost">&larr; Anterior</button>
+      <span id="study-count"></span>
+      <button type="button" id="study-next" class="primary">Siguiente &rarr;</button>
+    </div>
   </section>
 
   <!-- PREGUNTA -->
@@ -78,10 +111,19 @@
     <div id="feedback" class="feedback" hidden>
       <p id="fb-verdict" class="verdict"></p>
       <p id="fb-why" class="why"></p>
+      <p id="fb-contrast" class="why contrast" hidden></p>
       <div class="fallacy">
         <p class="kicker">La falacia</p>
         <h3 id="fb-name"></h3>
         <p id="fb-def" class="def"></p>
+        <div class="aka">
+          <p class="kicker">Nombre original (<span id="fb-orig-lang"></span>)</p>
+          <ul id="fb-orig-list"></ul>
+        </div>
+        <div id="fb-aka" class="aka">
+          <p class="kicker">También se conoce como</p>
+          <ul id="fb-aka-list"></ul>
+        </div>
         <div class="trivia">
           <p class="kicker">¿Sabías que…?</p>
           <p id="fb-trivia"></p>
@@ -103,6 +145,7 @@
     <div id="end-review" class="review"></div>
     <div class="row">
       <button type="button" id="again-btn" class="primary">Jugar otra vez</button>
+      <button type="button" id="retry-btn" class="ghost">Repetir los fallos</button>
       <button type="button" id="menu-btn" class="ghost">Cambiar ajustes</button>
     </div>
   </section>

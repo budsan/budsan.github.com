@@ -1,6 +1,10 @@
 // Datos del quiz de falacias (solo español).
 //
-// FALACIAS: id, nombre (se muestra), alias (extra para el autocompletado),
+// FALACIAS: id, nombre (se muestra), original (SIEMPRE obligatorio: nombre en el
+//   idioma en que se acuñó; es lo único que admite el modo difícil), idioma
+//   (el de original), alias (otros nombres: se pueden elegir y
+//   se listan tras responder), relacionados (se pueden elegir pero no son
+//   sinónimos, no se listan), variantes (solo para buscar),
 //   wiki (artículo de Wikipedia en español), def (definición corta) y trivia
 //   (historia, autores y datos curiosos; se muestra uno al azar).
 // ENTRADAS: f = id de la falacia, t = situación (\n separa turnos de diálogo),
@@ -9,7 +13,7 @@
   const W = 'https://es.wikipedia.org/wiki/';
   const F = [
     {
-      id: 'ad-hominem', nombre: 'Ataque personal (ad hominem)', alias: ['ad hominem', 'argumento ad hominem', 'ataque a la persona'],
+      id: 'ad-hominem', nombre: 'Ataque personal', idioma: 'latín', original: ['argumentum ad hominem', 'ad hominem'], alias: ['argumento ad hominem', 'ataque a la persona'],
       wiki: W + 'Argumento_ad_hominem',
       confunde: ['tu-quoque', 'genetica'],
       def: 'Se descarta un argumento atacando a quien lo dice en lugar de responder a lo que dice.',
@@ -20,7 +24,7 @@
       ]
     },
     {
-      id: 'hombre-de-paja', nombre: 'Hombre de paja', alias: ['espantapajaros', 'straw man', 'muneco de paja', 'monigote'],
+      id: 'hombre-de-paja', nombre: 'Hombre de paja', idioma: 'inglés', original: ['straw man'], alias: ['espantapájaros', 'muñeco de paja'], variantes: ['monigote'],
       wiki: W + 'Falacia_del_hombre_de_paja',
       def: 'Se distorsiona o exagera la postura del rival para refutar una versión fácil de atacar, y no la que realmente defendió.',
       trivia: [
@@ -29,7 +33,7 @@
       ]
     },
     {
-      id: 'pendiente-resbaladiza', nombre: 'Pendiente resbaladiza', alias: ['efecto domino', 'bola de nieve', 'slippery slope'],
+      id: 'pendiente-resbaladiza', nombre: 'Pendiente resbaladiza', idioma: 'inglés', original: ['slippery slope'], alias: ['efecto dominó', 'bola de nieve'],
       wiki: W + 'Pendiente_resbaladiza',
       def: 'Se afirma que un primer paso inofensivo desencadenará inevitablemente una cadena de consecuencias desastrosas, sin demostrar cada eslabón.',
       trivia: [
@@ -38,7 +42,7 @@
       ]
     },
     {
-      id: 'falso-dilema', nombre: 'Falso dilema', alias: ['falsa dicotomia', 'blanco o negro', 'false dilemma'],
+      id: 'falso-dilema', nombre: 'Falso dilema', idioma: 'inglés', original: ['false dilemma'], alias: ['falsa dicotomía', 'blanco o negro'],
       wiki: W + 'Falso_dilema',
       confunde: ['emocion'],
       def: 'Se presentan solo dos opciones como si fueran las únicas, cuando existen más alternativas.',
@@ -48,7 +52,7 @@
       ]
     },
     {
-      id: 'autoridad', nombre: 'Apelación a la autoridad (ad verecundiam)', alias: ['ad verecundiam', 'argumento ad verecundiam', 'argumento de autoridad', 'falsa autoridad', 'magister dixit', 'ipse dixit'],
+      id: 'autoridad', nombre: 'Apelación a la autoridad', idioma: 'latín', original: ['argumentum ad verecundiam', 'ad verecundiam', 'magister dixit', 'ipse dixit'], alias: ['argumento ad verecundiam', 'argumento de autoridad', 'falsa autoridad'],
       wiki: W + 'Argumento_ad_verecundiam',
       confunde: ['popularidad'],
       def: 'Se da algo por cierto porque lo dice una supuesta autoridad, que además puede no ser experta en ese campo.',
@@ -59,18 +63,18 @@
       ]
     },
     {
-      id: 'popularidad', nombre: 'Apelación a la popularidad (ad populum)', alias: ['ad populum', 'argumento ad populum', 'efecto bandwagon', 'falacia del carro ganador'],
+      id: 'popularidad', nombre: 'Apelación a la popularidad', idioma: 'latín', original: ['argumentum ad populum', 'ad populum'], alias: ['argumento ad populum', 'efecto bandwagon', 'falacia del carro ganador'],
       wiki: W + 'Argumento_ad_populum',
       confunde: ['autoridad'],
       def: 'Se afirma que algo es verdadero o bueno porque mucha gente lo cree o lo hace.',
       trivia: [
         'En 1543 Copérnico publicó su modelo heliocéntrico contra lo que casi todo el mundo creía desde hacía siglos. La mayoría ha defendido muchas veces ideas falsas.',
         'El escocés Charles Mackay recopiló en 1841, en «Delirios populares extraordinarios y la locura de las masas», episodios como la tulipomanía holandesa del siglo XVII, en los que multitudes compraban por pura imitación.',
-        '«Cincuenta millones de franceses no pueden estar equivocados» fue el título de una canción estadounidense de 1927 y de un musical de Cole Porter de 1929. Al escritor Anatole France se le atribuye la réplica: si cincuenta millones de personas dicen una tontería, sigue siendo una tontería.'
+        '«Cincuenta millones de franceses no pueden estar equivocados» fue el título de una canción estadounidense de 1927 y de un musical de Cole Porter de 1929. Una frase atribuida al escritor Anatole France lo resume: si cincuenta millones de personas dicen una tontería, sigue siendo una tontería.'
       ]
     },
     {
-      id: 'naturaleza', nombre: 'Apelación a la naturaleza', alias: ['es natural', 'appeal to nature', 'ad naturam'],
+      id: 'naturaleza', nombre: 'Apelación a la naturaleza', idioma: 'inglés', original: ['appeal to nature'], alias: ['ad naturam'], variantes: ['es natural'],
       wiki: W + 'Apelaci%C3%B3n_a_la_naturaleza',
       def: 'Se asume que lo natural es bueno o sano, y que lo artificial es malo o peligroso.',
       trivia: [
@@ -79,7 +83,7 @@
       ]
     },
     {
-      id: 'tradicion', nombre: 'Apelación a la tradición', alias: ['ad antiquitatem', 'argumento ad antiquitatem', 'siempre se ha hecho asi', 'appeal to tradition'],
+      id: 'tradicion', nombre: 'Apelación a la tradición', idioma: 'latín', original: ['argumentum ad antiquitatem', 'ad antiquitatem'], alias: ['argumento ad antiquitatem', 'appeal to tradition'], variantes: ['siempre se ha hecho así'],
       wiki: W + 'Argumento_ad_antiquitatem',
       def: 'Se defiende algo porque «siempre se ha hecho así», como si su antigüedad lo hiciera correcto.',
       trivia: [
@@ -89,7 +93,7 @@
       ]
     },
     {
-      id: 'ignorancia', nombre: 'Apelación a la ignorancia (ad ignorantiam)', alias: ['ad ignorantiam', 'argumento ad ignorantiam', 'argumento desde la ignorancia', 'inversion de la carga de la prueba'],
+      id: 'ignorancia', nombre: 'Apelación a la ignorancia', idioma: 'latín', original: ['argumentum ad ignorantiam', 'ad ignorantiam'], alias: ['argumento ad ignorantiam', 'argumento desde la ignorancia'], relacionados: ['inversión de la carga de la prueba'],
       wiki: W + 'Argumento_ad_ignorantiam',
       def: 'Se afirma que algo es verdadero porque no se ha demostrado que sea falso (o al revés), invirtiendo la carga de la prueba.',
       trivia: [
@@ -99,7 +103,7 @@
       ]
     },
     {
-      id: 'emocion', nombre: 'Apelación a la emoción', alias: ['ad misericordiam', 'argumento ad misericordiam', 'ad metum', 'apelacion a la piedad', 'apelacion al miedo', 'appeal to emotion'],
+      id: 'emocion', nombre: 'Apelación a la emoción', idioma: 'latín', original: ['argumentum ad passiones', 'ad passiones'], alias: ['appeal to emotion'], relacionados: ['ad misericordiam', 'argumento ad misericordiam', 'ad metum', 'argumentum ad misericordiam', 'apelación a la piedad', 'apelación al miedo'],
       wiki: W + 'Argumento_ad_misericordiam',
       confunde: ['falso-dilema'],
       def: 'Se intenta convencer despertando lástima, miedo, ira u orgullo en vez de aportar razones relevantes.',
@@ -109,7 +113,7 @@
       ]
     },
     {
-      id: 'circular', nombre: 'Petición de principio (razonamiento circular)', alias: ['petitio principii', 'circulo vicioso', 'argumento circular', 'begging the question'],
+      id: 'circular', nombre: 'Petición de principio', idioma: 'latín', original: ['petitio principii'], alias: ['círculo vicioso', 'argumento circular', 'razonamiento circular', 'begging the question'],
       wiki: W + 'Petici%C3%B3n_de_principio',
       def: 'La conclusión ya está contenida en las premisas: se da por probado justo lo que se quería probar.',
       trivia: [
@@ -119,7 +123,7 @@
       ]
     },
     {
-      id: 'falsa-causa', nombre: 'Falsa causa (post hoc)', alias: ['post hoc', 'post hoc ergo propter hoc', 'cum hoc', 'correlacion no implica causalidad', 'falsa causalidad'],
+      id: 'falsa-causa', nombre: 'Falsa causa', idioma: 'latín', original: ['post hoc ergo propter hoc', 'post hoc'], alias: ['falsa causalidad'], relacionados: ['cum hoc', 'correlación no implica causalidad'],
       wiki: W + 'Post_hoc_ergo_propter_hoc',
       confunde: ['francotirador'],
       def: 'Se concluye que A causó B solo porque B ocurrió después de A, o porque ambos coinciden.',
@@ -130,18 +134,18 @@
       ]
     },
     {
-      id: 'generalizacion', nombre: 'Generalización apresurada', alias: ['generalizacion precipitada', 'muestra sesgada', 'hasty generalization', 'estereotipo'],
+      id: 'generalizacion', nombre: 'Generalización apresurada', idioma: 'inglés', original: ['hasty generalization'], alias: ['generalización precipitada'], relacionados: ['muestra sesgada', 'estereotipo'],
       wiki: W + 'Generalizaci%C3%B3n_apresurada',
       confunde: ['francotirador'],
       def: 'Se saca una conclusión general a partir de una muestra demasiado pequeña o poco representativa.',
       trivia: [
-        'El proverbio «una golondrina no hace verano» viene de la «Ética a Nicómaco» de Aristóteles, que lo usaba para decir que la felicidad exige una vida entera y no un solo día: un caso aislado no basta para concluir nada.',
+        'El proverbio «una golondrina no hace verano» ya aparece en la «Ética a Nicómaco» de Aristóteles, que lo cita para decir que la felicidad exige una vida entera y no un solo día: un caso aislado no basta para concluir nada.',
         'Como analogía famosa, aunque es más un problema de inducción que de prisa: en Europa se daba por cierto que «todos los cisnes son blancos», hasta que en 1697 el explorador holandés Willem de Vlamingh vio cisnes negros en Australia Occidental. Un solo caso derribó la regla.',
         'Es la base de muchos estereotipos: una experiencia personal o un caso llamativo se convierte en regla para todo un grupo.'
       ]
     },
     {
-      id: 'tu-quoque', nombre: 'Tu quoque («tú más»)', alias: ['tu quoque', 'tu tambien', 'tu mas', 'apelacion a la hipocresia', 'whataboutism'],
+      id: 'tu-quoque', nombre: 'Tu quoque', idioma: 'latín', original: ['tu quoque'], alias: ['tú también', 'tú más', 'apelación a la hipocresía'], relacionados: ['whataboutism'],
       wiki: W + 'Tu_quoque',
       confunde: ['ad-hominem', 'arenque-rojo'],
       def: 'Se rebate una crítica señalando que quien la hace también incurre en lo criticado, sin responder al fondo.',
@@ -152,7 +156,7 @@
       ]
     },
     {
-      id: 'jugador', nombre: 'Falacia del jugador', alias: ['falacia del apostador', 'falacia de monte carlo', "gambler's fallacy", 'falacia de la ley de los promedios'],
+      id: 'jugador', nombre: 'Falacia del jugador', idioma: 'inglés', original: ["gambler's fallacy"], alias: ['falacia del apostador', 'falacia de Monte Carlo', 'falacia de la ley de los promedios'],
       wiki: W + 'Falacia_del_apostador',
       def: 'Se cree que, tras una racha, el resultado contrario es «más probable» en eventos independientes.',
       trivia: [
@@ -162,7 +166,7 @@
       ]
     },
     {
-      id: 'francotirador', nombre: 'Falacia del francotirador de Texas', alias: ['francotirador', 'texas sharpshooter', 'cherry picking', 'sesgo de seleccion'],
+      id: 'francotirador', nombre: 'Falacia del francotirador de Texas', idioma: 'inglés', original: ['Texas sharpshooter'], alias: [], relacionados: ['cherry picking', 'sesgo de selección'], variantes: ['francotirador'],
       wiki: W + 'Falacia_del_francotirador',
       confunde: ['falsa-causa', 'generalizacion'],
       def: 'Se eligen a posteriori solo los datos que encajan con una conclusión, ignorando el resto, y se presenta como si fuera una predicción.',
@@ -173,7 +177,7 @@
       ]
     },
     {
-      id: 'arenque-rojo', nombre: 'Arenque rojo', alias: ['pista falsa', 'red herring', 'cortina de humo', 'falacia de irrelevancia', 'desviar la atencion'],
+      id: 'arenque-rojo', nombre: 'Arenque rojo', idioma: 'inglés', original: ['red herring'], alias: ['pista falsa', 'cortina de humo', 'desviar la atención'], relacionados: ['falacia de irrelevancia'],
       wiki: W + 'Red_herring',
       confunde: ['tu-quoque'],
       def: 'Se introduce un asunto irrelevante para desviar la atención del tema que se estaba discutiendo.',
@@ -184,7 +188,7 @@
       ]
     },
     {
-      id: 'verdadero-escoces', nombre: 'Ningún verdadero escocés', alias: ['no true scotsman', 'cambio ad hoc de definicion', 'verdadero escoces', 'ningun escoces verdadero'],
+      id: 'verdadero-escoces', nombre: 'Ningún verdadero escocés', idioma: 'inglés', original: ['no true Scotsman'], alias: [], variantes: ['verdadero escocés', 'ningún escocés verdadero', 'cambio ad hoc de definición'],
       wiki: W + 'Ning%C3%BAn_escoc%C3%A9s_verdadero',
       def: 'Ante un contraejemplo, se redefine el grupo para excluirlo («entonces no era un verdadero X»), de modo que la afirmación nunca pueda refutarse.',
       trivia: [
@@ -193,7 +197,7 @@
       ]
     },
     {
-      id: 'genetica', nombre: 'Falacia genética', alias: ['falacia del origen', 'genetic fallacy', 'falacia de origen'],
+      id: 'genetica', nombre: 'Falacia genética', idioma: 'inglés', original: ['genetic fallacy'], alias: ['falacia del origen'], variantes: ['falacia de origen'],
       wiki: W + 'Falacia_gen%C3%A9tica',
       confunde: ['ad-hominem'],
       def: 'Se juzga una idea o una cosa como buena o mala por su origen, y no por sus méritos actuales.',
@@ -204,7 +208,7 @@
       ]
     },
     {
-      id: 'costo-hundido', nombre: 'Falacia del coste hundido', alias: ['costo hundido', 'falacia del costo hundido', 'costes hundidos', 'sunk cost', 'falacia del concorde', 'costo irrecuperable'],
+      id: 'costo-hundido', nombre: 'Falacia del coste hundido', idioma: 'inglés', original: ['sunk cost'], alias: ['costo hundido', 'falacia del Concorde', 'costo irrecuperable'], variantes: ['falacia del costo hundido', 'costes hundidos'],
       wiki: W + 'Costo_hundido',
       def: 'Se sigue invirtiendo en algo por lo ya gastado (tiempo, dinero, esfuerzo) y no por lo que conviene de ahora en adelante.',
       trivia: [
@@ -214,7 +218,7 @@
       ]
     },
     {
-      id: 'pregunta-compleja', nombre: 'Pregunta compleja', alias: ['pregunta capciosa', 'pregunta cargada', 'complex question', 'loaded question', 'muchas preguntas'],
+      id: 'pregunta-compleja', nombre: 'Pregunta compleja', idioma: 'latín', original: ['plurium interrogationum'], alias: ['pregunta capciosa', 'pregunta cargada', 'complex question', 'loaded question', 'muchas preguntas'],
       wiki: W + 'Falacia_de_las_muchas_preguntas',
       def: 'Se formula una pregunta que presupone algo no demostrado, de modo que cualquier respuesta directa implica aceptarlo.',
       trivia: [
@@ -224,7 +228,7 @@
       ]
     },
     {
-      id: 'termino-medio', nombre: 'Falacia del punto medio', alias: ['termino medio', 'falacia del termino medio', 'argumento de la mesura', 'falacia de la moderacion', 'apelacion al compromiso', 'middle ground', 'punto medio'],
+      id: 'termino-medio', nombre: 'Falacia del punto medio', idioma: 'latín', original: ['argumentum ad temperantiam', 'ad temperantiam'], alias: ['argumento de la mesura', 'falacia de la moderación', 'apelación al compromiso', 'middle ground'], variantes: ['falacia del término medio', 'punto medio', 'término medio'],
       wiki: W + 'Falacia_del_punto_medio',
       def: 'Se asume que la verdad debe estar en el punto medio entre dos posturas enfrentadas.',
       trivia: [
