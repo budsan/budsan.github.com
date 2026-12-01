@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="Quiz de falacias lógicas: identifica qué falacia hay en cada situación. Modo fácil con 4 opciones y modo medio con autocompletado.">
+<title>Quiz de falacias</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23b4472f'/%3E%3Ctext x='32' y='46' font-family='Georgia,serif' font-weight='700' font-size='44' text-anchor='middle' fill='%23fff'%3E%C2%BF?%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-screen="start">
+<main class="app">
+  <header class="top">
+    <button type="button" id="home-btn" class="ghost" hidden>&larr; Inicio</button>
+    <h1>Quiz de falacias</h1>
+    <p class="tagline">Lee la situación y descubre qué error de razonamiento esconde.</p>
+  </header>
+
+  <!-- INICIO -->
+  <section id="screen-start" class="card" aria-labelledby="start-h">
+    <h2 id="start-h" class="sr-only">Configura la partida</h2>
+
+    <fieldset class="group">
+      <legend>Dificultad</legend>
+      <div class="seg" id="diff-group">
+        <button type="button" class="seg-btn" data-diff="easy" aria-pressed="true">
+          <strong>Fácil</strong><span class="sub">Elige entre 4 opciones</span></button>
+        <button type="button" class="seg-btn" data-diff="medium" aria-pressed="false">
+          <strong>Medio</strong><span class="sub">Escribe la falacia con autocompletado</span></button>
+      </div>
+    </fieldset>
+
+    <fieldset class="group">
+      <legend>Preguntas</legend>
+      <div class="seg seg-3" id="len-group">
+        <button type="button" class="seg-btn" data-len="10" aria-pressed="true"><strong>10</strong></button>
+        <button type="button" class="seg-btn" data-len="20" aria-pressed="false"><strong>20</strong></button>
+        <button type="button" class="seg-btn" data-len="all" aria-pressed="false"><strong>Todas</strong></button>
+      </div>
+    </fieldset>
+
+    <button type="button" id="start-btn" class="primary">Empezar</button>
+    <p class="meta" id="start-meta"></p>
+  </section>
+
+  <!-- PREGUNTA -->
+  <section id="screen-quiz" class="card" aria-labelledby="q-label" hidden>
+    <div class="progress">
+      <div class="bar" aria-hidden="true"><i id="bar-fill"></i></div>
+      <div class="stats">
+        <span id="q-count">1 / 10</span>
+        <span id="score-live">Aciertos: 0</span>
+      </div>
+    </div>
+
+    <p id="q-label" class="label">¿Qué falacia es?</p>
+    <blockquote id="q-text" class="situation"></blockquote>
+
+    <!-- Fácil -->
+    <div id="options" class="options" role="group" aria-labelledby="q-label"></div>
+
+    <!-- Medio -->
+    <form id="type-form" class="type" autocomplete="off" novalidate hidden>
+      <div class="combo">
+        <input id="answer" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="suggest" aria-labelledby="q-label" placeholder="Escribe para buscar…" spellcheck="false" autocapitalize="off" autocorrect="off">
+        <ul id="suggest" class="suggest" role="listbox" hidden></ul>
+      </div>
+      <div class="row">
+        <button type="submit" class="primary" id="submit-btn">Responder</button>
+        <button type="button" class="ghost" id="skip-btn">No lo sé</button>
+      </div>
+      <p id="type-hint" class="hint" role="status" aria-live="polite"></p>
+    </form>
+
+    <!-- Resultado de la pregunta -->
+    <div id="feedback" class="feedback" role="status" aria-live="polite" hidden>
+      <p id="fb-verdict" class="verdict"></p>
+      <p id="fb-why" class="why"></p>
+      <div class="fallacy">
+        <h3 id="fb-name"></h3>
+        <p id="fb-def"></p>
+        <p class="trivia"><b>¿Sabías que…?</b> <span id="fb-trivia"></span></p>
+      </div>
+      <button type="button" id="next-btn" class="primary">Siguiente</button>
+    </div>
+  </section>
+
+  <!-- FINAL -->
+  <section id="screen-end" class="card" aria-labelledby="end-h" hidden>
+    <h2 id="end-h">Resultado</h2>
+    <p class="big" id="end-score"></p>
+    <p id="end-msg" class="meta"></p>
+    <div id="end-review" class="review"></div>
+    <div class="row">
+      <button type="button" id="again-btn" class="primary">Jugar otra vez</button>
+      <button type="button" id="menu-btn" class="ghost">Cambiar ajustes</button>
+    </div>
+  </section>
+</main>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
