@@ -180,10 +180,13 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
 .options { display: grid; gap: 10px; }
 .option {
   position: relative;
-  text-align: left; padding: 13px 44px 13px 15px;
+  text-align: left; padding: 9px 44px 9px 15px;
   background: transparent; border: 2px solid var(--line); border-radius: 12px;
   transition: border-color .15s, background .15s, opacity .2s;
 }
+.option-aka { display: flex; flex-wrap: wrap; column-gap: 6px; height: 1.4em; overflow: hidden; color: var(--muted); font-size: .8rem; line-height: 1.4; }
+.option-aka span { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.option-aka span + span::before { content: "· "; }
 .option:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-soft); }
 .option:disabled { cursor: default; }
 .option.correct { border-color: var(--ok); background: var(--ok-bg); }

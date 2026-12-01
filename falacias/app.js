@@ -191,6 +191,18 @@
         b.className = 'option';
         b.dataset.id = f.id;
         b.textContent = (n + 1) + '. ' + f.nombre;
+        // una sola línea de otros nombres: los que no caben enteros no se ven
+        const others = [...f.original, ...(f.alias || [])].filter(a => norm(a) !== norm(f.nombre));
+        if (others.length) {
+          const line = document.createElement('span');
+          line.className = 'option-aka';
+          line.append(...others.map(a => {
+            const item = document.createElement('span');
+            item.textContent = a;
+            return item;
+          }));
+          b.append(line);
+        }
         b.addEventListener('click', () => answer(f.id));
         return b;
       }));
