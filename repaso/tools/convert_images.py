@@ -1,7 +1,7 @@
 """Plate images of the manifest to WebP, without metadata.
 
 Run: python repaso/tools/convert_images.py [--force]
-Existing files are kept unless --force is given, so restored images are not overwritten.
+Existing files are kept unless --force is given. Generated images (generated.json) are always kept.
 """
 import io
 import json
@@ -54,22 +54,35 @@ def jobs(entry):
         yield "blur", source, blurred
 
 
-def main(force):
+def plan(force):
+    """(folder, name, source, transform) for each image to write.
+
+    Images that restore_images.py generated are recorded in generated.json: they are never
+    rebuilt from the sources, not even with force.
+    """
     manifest = json.loads((TOOLS / "plates_manifest.json").read_text(encoding="utf-8"))
-    written = kept = 0
+    record = TOOLS / "generated.json"
+    generated = json.loads(record.read_text(encoding="utf-8")) if record.exists() else {}
     for entry in manifest:
+        name = entry["name"]
         for folder, source, transform in jobs(entry):
-            target = OUT / folder / (entry["name"] + ".webp")
-            if target.exists() and not force:
-                kept += 1
+            if folder in generated.get(name, []):
                 continue
-            image = load(source)
-            if transform:
-                image = transform(image)
-            target.parent.mkdir(parents=True, exist_ok=True)
-            image.save(target, "WEBP", quality=82, method=6)
-            written += 1
-    print(f"written {written}, kept {kept}")
+            if force or not (OUT / folder / (name + ".webp")).exists():
+                yield folder, name, source, transform
+
+
+def main(force):
+    written = 0
+    for folder, name, source, transform in plan(force):
+        image = load(source)
+        if transform:
+            image = transform(image)
+        target = OUT / folder / (name + ".webp")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        image.save(target, "WEBP", quality=82, method=6)
+        written += 1
+    print(f"written {written}")
     for folder in ("orig", "nl", "blur"):
         files = list((OUT / folder).glob("*.webp"))
         print(f"{folder}: {len(files)} files, {sum(f.stat().st_size for f in files) / 1e6:.2f} MB")

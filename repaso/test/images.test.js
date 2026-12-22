@@ -2,6 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
+const { spawnSync } = require('node:child_process');
 
 const repaso = path.join(__dirname, '..');
 const repo = path.join(repaso, '..');
@@ -56,4 +57,25 @@ test('the WebP plates weigh less than the JPG sources', () => {
   const webp = total(manifest.map((p) => path.join(out, 'orig', p.name + '.webp')));
   const jpg = total(manifest.map((p) => path.join(repo, p.source)));
   assert.ok(webp < jpg, `${webp} >= ${jpg}`);
+});
+
+const generated = () => JSON.parse(fs.readFileSync(path.join(repaso, 'tools', 'generated.json'), 'utf8'));
+
+test('every generated image is recorded for a manifest entry and exists', () => {
+  for (const [name, folders] of Object.entries(generated())) {
+    assert.ok(all.includes(name), name);
+    for (const folder of folders) assert.ok(fs.existsSync(path.join(out, folder, name + '.webp')), `${folder}/${name}`);
+  }
+});
+
+test('convert_images.py --force does not overwrite generated images', () => {
+  const script = 'import json, convert_images as c; '
+    + 'print(json.dumps([f"{folder}/{name}" for folder, name, *_ in c.plan(force=True)]))';
+  const run = spawnSync('python', ['-B', '-c', script], { cwd: path.join(repaso, 'tools'), encoding: 'utf8' });
+  assert.strictEqual(run.status, 0, run.stderr);
+  const planned = new Set(JSON.parse(run.stdout));
+  assert.ok(planned.has('orig/alabama'));
+  for (const [name, folders] of Object.entries(generated())) {
+    for (const folder of folders) assert.ok(!planned.has(`${folder}/${name}`), `${folder}/${name}`);
+  }
 });

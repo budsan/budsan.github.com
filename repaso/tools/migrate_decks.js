@@ -60,8 +60,13 @@ function falacias() {
   });
 }
 
-// designs sentences of plates/facts.js left out: they contradict the pictured primary plate
-const SKIP_DESIGNS = new Set(['Hawaii']); // says the current plate replaced 'Aloha State'
+// definitions used instead of the designs sentence of plates/facts.js, which does not fit the deck
+const DEFS = {
+  Hawaii: "Since 2025 the name is spelled 'HAWAIʻI', with the okina; the black-on-white rainbow " +
+    "design with 'Aloha State' otherwise continues the 1991 plate.",
+  'New Mexico': 'New Mexico has two standard designs: a yellow plate with a red serial, a yucca and ' +
+    'zigzag bands (1991), and a turquoise plate with a yellow serial and the Zia sun symbol.',
+};
 
 function placas() {
   const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, 'plates_manifest.json'), 'utf8'));
@@ -77,7 +82,7 @@ function placas() {
       id: state.toLowerCase().replace(/ /g, '-'),
       answers: [state],
       info: {
-        ...(f.designs && !SKIP_DESIGNS.has(state) && { def: f.designs }),
+        ...((DEFS[state] || f.designs) && { def: DEFS[state] || f.designs }),
         lines: [...(f.nickname ? [`Nickname: ${f.nickname}`] : []), f.frontNote],
         trivia: f.trivia,
       },

@@ -71,7 +71,7 @@ globalThis.Repaso.placas = [
       {
         "id": "arizona",
         "label": "Current Grand Canyon State",
-        "credit": "SuperSonic337, CC0, https://commons.wikimedia.org/wiki/File:CWX9081.jpg",
+        "credit": "SuperSonic337, CC0, https://commons.wikimedia.org/wiki/File:CWX9081.jpg | Edited: restored with generative AI (Gemini); the state name was removed the same way in the name-free version.",
         "hasNl": true
       }
     ]
@@ -224,8 +224,8 @@ globalThis.Repaso.placas = [
       {
         "id": "florida-2026",
         "label": "Orange blossom (current standard)",
-        "credit": "Spixelic, CC0, https://commons.wikimedia.org/wiki/File:Florida_License_Plate_2026-present.jpg",
-        "hasNl": false
+        "credit": "Spixelic, CC0, https://commons.wikimedia.org/wiki/File:Florida_License_Plate_2026-present.jpg | Edited: the state name was removed with generative AI (Gemini) in the name-free version.",
+        "hasNl": true
       },
       {
         "id": "florida",
@@ -273,8 +273,8 @@ globalThis.Repaso.placas = [
       {
         "id": "georgia-hills",
         "label": "Peach State graphic base (2012-2026 design)",
-        "credit": "Popcornpal, CC0, https://commons.wikimedia.org/wiki/File:Georgia_RXK8223.jpg",
-        "hasNl": false
+        "credit": "Popcornpal, CC0, https://commons.wikimedia.org/wiki/File:Georgia_RXK8223.jpg | Edited: the state name was removed with generative AI (Gemini) in the name-free version.",
+        "hasNl": true
       }
     ]
   },
@@ -284,6 +284,7 @@ globalThis.Repaso.placas = [
       "Hawaii"
     ],
     "info": {
+      "def": "Since 2025 the name is spelled 'HAWAIʻI', with the okina; the black-on-white rainbow design with 'Aloha State' otherwise continues the 1991 plate.",
       "lines": [
         "Hawaii requires one plate on the front and one on the rear for passenger vehicles (HRS 249-7)."
       ],
@@ -303,8 +304,8 @@ globalThis.Repaso.placas = [
       {
         "id": "hawaii-1991",
         "label": "Rainbow, 1991-2025 (older design)",
-        "credit": "Author not stated (uploaded by Tigerdude), Public domain, https://commons.wikimedia.org/wiki/File:1991_Hawaii_license_plate_MNG_728.jpg",
-        "hasNl": false
+        "credit": "Author not stated (uploaded by Tigerdude), Public domain, https://commons.wikimedia.org/wiki/File:1991_Hawaii_license_plate_MNG_728.jpg | Edited: restored with generative AI (Gemini); the state name was removed the same way in the name-free version.",
+        "hasNl": true
       }
     ]
   },
@@ -379,8 +380,8 @@ globalThis.Repaso.placas = [
       {
         "id": "indiana-bridge",
         "label": "Covered bridge (current standard)",
-        "credit": "SuperSonic337, CC0, https://commons.wikimedia.org/wiki/File:Indiana_license_plate.jpg",
-        "hasNl": false
+        "credit": "SuperSonic337, CC0, https://commons.wikimedia.org/wiki/File:Indiana_license_plate.jpg | Edited: the state name was removed with generative AI (Gemini) in the name-free version.",
+        "hasNl": true
       }
     ]
   },
@@ -487,8 +488,8 @@ globalThis.Repaso.placas = [
       {
         "id": "louisiana-250",
         "label": "America 250 (2025-2026 standard)",
-        "credit": "SuperSonic338, CC0, https://commons.wikimedia.org/wiki/File:Louisiana_America_250_license_plate.jpg",
-        "hasNl": false
+        "credit": "SuperSonic338, CC0, https://commons.wikimedia.org/wiki/File:Louisiana_America_250_license_plate.jpg | Edited: the state name was removed with generative AI (Gemini) in the name-free version.",
+        "hasNl": true
       },
       {
         "id": "louisiana",
@@ -525,8 +526,8 @@ globalThis.Repaso.placas = [
       {
         "id": "maine-chickadee",
         "label": "Chickadee, 1999-2025 (older design)",
-        "credit": "Bradley Gordon, CC BY 2.0, https://commons.wikimedia.org/wiki/File:Maine_license_plate.jpg | Edited: cropped to the plate.",
-        "hasNl": false
+        "credit": "Bradley Gordon, CC BY 2.0, https://commons.wikimedia.org/wiki/File:Maine_license_plate.jpg | Edited: cropped to the plate. | Edited: the state name was removed with generative AI (Gemini) in the name-free version.",
+        "hasNl": true
       }
     ]
   },
@@ -556,7 +557,7 @@ globalThis.Repaso.placas = [
       {
         "id": "maryland-2",
         "label": "Previous crest design",
-        "credit": "Krokodyl, CC BY 3.0, https://commons.wikimedia.org/wiki/File:Us_reg_md_3104.JPG",
+        "credit": "Krokodyl, CC BY 3.0, https://commons.wikimedia.org/wiki/File:Us_reg_md_3104.JPG | Edited: restored with generative AI (Gemini); the state name was removed the same way in the name-free version.",
         "hasNl": true
       }
     ]
@@ -613,8 +614,8 @@ globalThis.Repaso.placas = [
       {
         "id": "michigan-2008",
         "label": "Blue top band, 2007-2013 (older design)",
-        "credit": "State of Michigan, Public domain, https://commons.wikimedia.org/wiki/File:Michigan_license_plate_2008.jpg",
-        "hasNl": false
+        "credit": "State of Michigan, Public domain, https://commons.wikimedia.org/wiki/File:Michigan_license_plate_2008.jpg | Edited: the state name was removed with generative AI (Gemini) in the name-free version.",
+        "hasNl": true
       }
     ]
   },
@@ -662,7 +663,7 @@ globalThis.Repaso.placas = [
       {
         "id": "mississippi",
         "label": "Current standard",
-        "credit": "SuperSonic337, CC0, https://commons.wikimedia.org/wiki/File:Mississippi_2024_license_plate.jpg",
+        "credit": "SuperSonic337, CC0, https://commons.wikimedia.org/wiki/File:Mississippi_2024_license_plate.jpg | Edited: restored with generative AI (Gemini); the state name was removed the same way in the name-free version.",
         "hasNl": true
       }
     ]
@@ -751,7 +752,7 @@ globalThis.Repaso.placas = [
       {
         "id": "nebraska",
         "label": "Sesquicentennial, 2017-2022 (older design)",
-        "credit": "Ryansmith64, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:2017_Nebraska_License_Plate.jpg",
+        "credit": "Ryansmith64, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:2017_Nebraska_License_Plate.jpg | Edited: restored with generative AI (Gemini); the state name was removed the same way in the name-free version.",
         "hasNl": true
       }
     ]
@@ -845,7 +846,7 @@ globalThis.Repaso.placas = [
       "New Mexico"
     ],
     "info": {
-      "def": "The yucca plate (1991) has a red serial on yellow, a light blue yucca and Native American zigzag bands at the top.",
+      "def": "New Mexico has two standard designs: a yellow plate with a red serial, a yucca and zigzag bands (1991), and a turquoise plate with a yellow serial and the Zia sun symbol.",
       "lines": [
         "Nickname: Land of Enchantment",
         "New Mexico requires a plate on the rear only (since 1961)."
@@ -866,8 +867,8 @@ globalThis.Repaso.placas = [
       {
         "id": "new-mexico-2",
         "label": "Yellow yucca (1991 design)",
-        "credit": "Walser.FL, CC0, https://commons.wikimedia.org/wiki/File:2025_New_Mexico_RV_License_Plate.jpg | Edited: the state name was removed from the plate and the registration sticker in the nameless version.",
-        "hasNl": false
+        "credit": "Walser.FL, CC0, https://commons.wikimedia.org/wiki/File:2025_New_Mexico_RV_License_Plate.jpg | Edited: the state name was removed from the plate and the registration sticker in the nameless version. | Edited: the RV lettering was removed, and the state name in the name-free version, with generative AI (Gemini).",
+        "hasNl": true
       }
     ]
   },
@@ -892,8 +893,8 @@ globalThis.Repaso.placas = [
       {
         "id": "new-york-excelsior",
         "label": "Excelsior (current standard)",
-        "credit": "Brettmans, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:School_Van_Plates.jpg",
-        "hasNl": false
+        "credit": "Brettmans, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:School_Van_Plates.jpg | Edited: the serial and bottom legend were replaced, and the state name removed in the name-free version, with generative AI (Gemini).",
+        "hasNl": true
       },
       {
         "id": "new-york",
@@ -1038,8 +1039,8 @@ globalThis.Repaso.placas = [
       {
         "id": "oregon-tree",
         "label": "Douglas fir (current standard)",
-        "credit": "ReggaeMan567, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Plate_tree_lg.jpg",
-        "hasNl": false
+        "credit": "ReggaeMan567, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Plate_tree_lg.jpg | Edited: the state name was removed with generative AI (Gemini) in the name-free version.",
+        "hasNl": true
       },
       {
         "id": "oregon-2",
@@ -1134,7 +1135,7 @@ globalThis.Repaso.placas = [
       {
         "id": "south-carolina-2",
         "label": "While I Breathe, I Hope (older design)",
-        "credit": "Eccojams, CC0, https://commons.wikimedia.org/wiki/File:2023_South_Carolina_mail-out_series_passenger_car_rear_license_plate.png",
+        "credit": "Eccojams, CC0, https://commons.wikimedia.org/wiki/File:2023_South_Carolina_mail-out_series_passenger_car_rear_license_plate.png | Edited: restored with generative AI (Gemini); the state name was removed the same way in the name-free version.",
         "hasNl": true
       },
       {
@@ -1166,8 +1167,8 @@ globalThis.Repaso.placas = [
       {
         "id": "south-dakota-2023",
         "label": "Blue sky Rushmore (current standard)",
-        "credit": "SuperSonic337, CC0, https://commons.wikimedia.org/wiki/File:South_Dakota_license_plate.jpg",
-        "hasNl": false
+        "credit": "SuperSonic337, CC0, https://commons.wikimedia.org/wiki/File:South_Dakota_license_plate.jpg | Edited: restored with generative AI (Gemini); the state name was removed the same way in the name-free version.",
+        "hasNl": true
       },
       {
         "id": "south-dakota",
@@ -1230,7 +1231,7 @@ globalThis.Repaso.placas = [
       {
         "id": "texas-3",
         "label": "2009-2012 Lone Star (older design)",
-        "credit": "SuperSonic337, CC0, https://commons.wikimedia.org/wiki/File:Texas_2009-12_license_plate.jpg",
+        "credit": "SuperSonic337, CC0, https://commons.wikimedia.org/wiki/File:Texas_2009-12_license_plate.jpg | Edited: restored with generative AI (Gemini); the state name was removed the same way in the name-free version.",
         "hasNl": true
       }
     ]
@@ -1370,7 +1371,7 @@ globalThis.Repaso.placas = [
     "variants": [
       {
         "id": "west-virginia",
-        "label": "Current standard",
+        "label": "Pre-2023 version (nearly identical to current)",
         "credit": "Corb Moister of Norwich, Vermont, Public domain, https://commons.wikimedia.org/wiki/File:West_Virginian_license_plate,_c._2021.jpg",
         "hasNl": true
       },
