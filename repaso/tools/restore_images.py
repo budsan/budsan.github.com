@@ -245,9 +245,12 @@ def save_webp(image, folder, name):
 
 def apply(work):
     """Writes the accepted results into the deck images and records them in generated.json."""
+    if not (work / "verdicts.json").exists():
+        sys.exit(f"no verdicts.json in {work}: nothing to apply")
     verdicts = read_json(work / "verdicts.json", {})
     record_file = TOOLS / "generated.json"
-    generated = {}  # rebuilt from the verdicts, so that a withdrawn result leaves the record
+    # only added to: an image once edited stays protected from convert_images.py
+    generated = read_json(record_file, {})
     for entry in manifest():
         name = entry["name"]
         orig = accepted(work, verdicts, name)
@@ -264,7 +267,7 @@ def apply(work):
             save_webp(paste_boxes(base, load(name_free), boxes), "nl", name)
             folders.add("nl")
         if folders:
-            generated[name] = sorted(folders)
+            generated[name] = sorted(folders | set(generated.get(name, [])))
     record_file.write_text(json.dumps(generated, indent=1, sort_keys=True) + "\n",
                            encoding="utf-8", newline="\n")
     print(f"{len(generated)} plates with generated images")

@@ -2,6 +2,7 @@
 // stored data that cannot be read or understood is not overwritten by save().
 (function () {
   const KEY = 'repaso-data';
+  const MAX_NEW_PER_DAY = 200;
 
   const fresh = () => ({
     version: 1,
@@ -14,7 +15,9 @@
   const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
   const isStrings = (v) => Array.isArray(v) && v.every((x) => typeof x === 'string');
   const isCount = (v) => Number.isInteger(v) && v >= 0;
-  const isDayKey = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(Date.parse(v));
+  // Date.parse rolls 2026-02-31 over into March, so the date must survive the round trip.
+  const isDayKey = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)
+    && !isNaN(Date.parse(v)) && new Date(v).toISOString().startsWith(v);
 
   const isCard = (c) => isObject(c)
     && Number.isFinite(c.s) && c.s >= 0.001 && c.s <= 36500 // the range fsrs.review keeps to
@@ -41,8 +44,15 @@
       && isObject(data.settings) && isCount(data.settings.newPerDay)
       && isObject(data.cards) && Object.values(data.cards).every(isCard)
       && isDay(data.day);
-    return valid ? { data } : { error: 'La copia está dañada o incompleta.' };
+    if (!valid) return { error: 'La copia está dañada o incompleta.' };
+    data.settings.newPerDay = Math.min(data.settings.newPerDay, MAX_NEW_PER_DAY);
+    return { data };
   }
+
+  const plural = (n, word) => n + ' ' + word + (n === 1 ? '' : 's');
+  // what a set of data holds, to tell the user before it is replaced
+  const describe = (data) => plural(new Set(data.decks).size, 'mazo') + ' y '
+    + plural(Object.keys(data.cards).length, 'tarjeta') + ' con progreso';
 
   function create(storage) {
     let unread = false; // the last read failed, so storage may hold data we have not seen
@@ -110,7 +120,7 @@
 
       save() {
         if (corruptText !== null) return false;
-        if (!unread && !unsaved) return write();
+        // always compared: another tab may have saved since this one last looked
         const stored = readStored();
         if (!stored) {
           if (lastText !== undefined) unsaved = true;
@@ -165,7 +175,7 @@
     return store;
   }
 
-  const api = { create };
+  const api = { create, describe, MAX_NEW_PER_DAY };
   globalThis.Repaso = globalThis.Repaso || {};
   globalThis.Repaso.store = api;
   if (typeof module !== 'undefined') module.exports = api;

@@ -18,7 +18,7 @@
   const groupOf = (card) => answers.norm(card.answers[0]);
   const coarse = () => window.matchMedia('(pointer: coarse)').matches;
   const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const MAX_NEW_PER_DAY = 200;
+  const { MAX_NEW_PER_DAY, describe } = globalThis.Repaso.store;
   const MAX_IMPORT_BYTES = 10 * 1024 * 1024; // far more than any backup needs
   const DOUBLE_PRESS_MS = 400; // presses this soon after a screen change are not meant for it
 
@@ -125,21 +125,28 @@
     const file = $('import-file').files[0];
     $('import-file').value = ''; // so that the same file can be chosen again
     if (!file) return;
-    let text = '';
+    if (file.size > MAX_IMPORT_BYTES) {
+      say('El archivo es demasiado grande (más de 10 MB). No se ha cambiado nada.');
+      return;
+    }
+    let text;
     try {
-      if (file.size <= MAX_IMPORT_BYTES) text = await file.text();
+      text = await file.text();
     } catch (e) {
       say('No se ha podido leer el archivo. No se ha cambiado nada.');
       return;
     }
     // tried on a throwaway store first, so as to ask only about a file that will be accepted
     const nowhere = { getItem: () => null, setItem: () => {} };
-    const trial = globalThis.Repaso.store.create(nowhere).import(text);
+    const copy = globalThis.Repaso.store.create(nowhere);
+    const trial = copy.import(text);
     if (!trial.ok) {
       say(trial.error + ' No se ha cambiado nada.');
       return;
     }
-    const sure = window.confirm('La copia sustituirá todos los datos de este navegador: '
+    const current = store.status === 'corrupt' ? 'datos dañados' : describe(store.data);
+    const sure = window.confirm('La copia contiene ' + describe(copy.data) + '.\n'
+      + 'Sustituirá todos los datos de este navegador (ahora: ' + current + '): '
       + 'mazos añadidos, progreso y ajustes. ¿Importar?');
     if (!sure) return;
     store.import(text);
@@ -773,10 +780,14 @@
     store.reload();
     repaint();
   });
-  // a new day may have started while the page was in the background
+  // while in the background another tab may have saved, or a new day may have started
   document.addEventListener('visibilitychange', () => {
-    const screen = document.body.dataset.screen;
-    if (!document.hidden && screen === 'home') renderHome();
+    if (document.hidden) return;
+    const before = store.status + store.export();
+    store.reload();
+    // unchanged screens are left alone, so as not to move the focus; home depends on the date
+    if (document.body.dataset.screen === 'home' || store.status + store.export() !== before) repaint();
+    else renderNotice();
   });
 
   renderNotice();

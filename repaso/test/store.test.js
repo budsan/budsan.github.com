@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const { create } = require('../js/store.js');
+const { create, describe } = require('../js/store.js');
 
 const KEY = 'repaso-data';
 
@@ -344,3 +344,54 @@ for (const s of [1e-17, 0.000999, 36500.1, 5e6, 1e9]) {
     assert.strictEqual(create(fakeStorage()).import(withS(s)).ok, false);
   });
 }
+
+test('a store that has not reloaded does not overwrite what another one saved', () => {
+  const storage = fakeStorage();
+  const a = create(storage);
+  const b = create(storage);
+  b.data.cards = { 'falacias/ad-hominem': state() };
+  assert.strictEqual(b.save(), true);
+  a.data.settings.newPerDay = 3;
+  assert.strictEqual(a.save(), false);
+  assert.strictEqual(a.status, 'unwritable');
+  assert.strictEqual(a.data.settings.newPerDay, 3);
+  assert.deepStrictEqual(create(storage).data.cards, b.data.cards);
+});
+
+test('a single store keeps saving, also after import and reset', () => {
+  const storage = fakeStorage();
+  const store = create(storage);
+  for (const replace of [() => store.import(JSON.stringify(filled())), () => store.reset()]) {
+    for (const n of [1, 2]) {
+      store.data.settings.newPerDay = n;
+      assert.strictEqual(store.save(), true);
+    }
+    replace();
+    assert.strictEqual(store.save(), true);
+  }
+});
+
+test('import and storage clamp newPerDay to the maximum', () => {
+  const text = withChange((d) => { d.settings.newPerDay = 5000; });
+  const store = create(fakeStorage());
+  assert.deepStrictEqual(store.import(text), { ok: true });
+  assert.strictEqual(store.data.settings.newPerDay, 200);
+  assert.strictEqual(create(fakeStorage(text)).data.settings.newPerDay, 200);
+});
+
+for (const date of ['2026-02-31', '2026-04-31', '2027-02-29', '2026-13-01']) {
+  test(`import rejects the impossible date ${date}`, () => {
+    const text = withChange((d) => { d.cards['falacias/ad-hominem'].due = date; });
+    assert.strictEqual(create(fakeStorage()).import(text).ok, false);
+  });
+}
+
+test('import accepts a leap day', () => {
+  const text = withChange((d) => { d.cards['falacias/ad-hominem'].due = '2028-02-29'; });
+  assert.deepStrictEqual(create(fakeStorage()).import(text), { ok: true });
+});
+
+test('describe says how many decks and cards the data holds', () => {
+  assert.strictEqual(describe(empty()), '0 mazos y 0 tarjetas con progreso');
+  assert.strictEqual(describe(filled()), '1 mazo y 1 tarjeta con progreso');
+});

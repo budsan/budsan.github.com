@@ -752,7 +752,7 @@ globalThis.Repaso.placas = [
       {
         "id": "nebraska",
         "label": "Sesquicentennial, 2017-2022 (older design)",
-        "credit": "Ryansmith64, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:2017_Nebraska_License_Plate.jpg",
+        "credit": "Ryansmith64, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:2017_Nebraska_License_Plate.jpg | Edited: brightness and colour correction.",
         "hasNl": true
       }
     ]
