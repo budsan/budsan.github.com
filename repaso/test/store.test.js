@@ -214,3 +214,133 @@ test('no storage at all does not throw', () => {
   assert.strictEqual(store.save(), false);
   assert.deepStrictEqual(store.data, empty());
 });
+
+// A store that has read `filled()`, then lost access to storage.
+function blockedAfterReading() {
+  const saved = JSON.stringify(filled());
+  const storage = fakeStorage(saved);
+  const store = create(storage);
+  storage.failRead = true;
+  store.reload();
+  return { saved, storage, store };
+}
+
+for (const retry of ['save', 'reload']) {
+  test(`changes made while blocked are written by the next ${retry}() when storage is unchanged`, () => {
+    const { storage, store } = blockedAfterReading();
+    store.data.decks.push('placas');
+    assert.strictEqual(store.save(), false);
+    storage.failRead = false;
+    store[retry]();
+    assert.strictEqual(store.status, 'ok');
+    assert.deepStrictEqual(store.data.decks, ['falacias', 'placas']);
+    assert.deepStrictEqual(JSON.parse(storage.raw()), store.data);
+  });
+
+  test(`changes made while blocked: ${retry}() overwrites nothing if storage changed meanwhile`, () => {
+    const { storage, store } = blockedAfterReading();
+    store.data.decks.push('placas');
+    store.save();
+    storage.failRead = false;
+    const other = JSON.stringify(empty());
+    storage.setItem(KEY, other);
+    for (const call of [retry, 'save', 'reload', 'save']) {
+      store[call]();
+      assert.notStrictEqual(store.status, 'ok');
+      assert.deepStrictEqual(store.data.decks, ['falacias', 'placas']);
+      assert.strictEqual(storage.raw(), other);
+    }
+    assert.deepStrictEqual(JSON.parse(store.export()), store.data);
+    store.reset();
+    assert.strictEqual(store.status, 'ok');
+    assert.deepStrictEqual(JSON.parse(storage.raw()), empty());
+  });
+}
+
+test('reload keeps blocked changes even if save() was never called', () => {
+  const { storage, store } = blockedAfterReading();
+  store.data.decks.push('placas');
+  storage.failRead = false;
+  store.reload();
+  assert.deepStrictEqual(store.data.decks, ['falacias', 'placas']);
+  assert.deepStrictEqual(JSON.parse(storage.raw()), store.data);
+});
+
+test('blocked with no changes: reload picks up what another tab saved', () => {
+  const { storage, store } = blockedAfterReading();
+  storage.failRead = false;
+  storage.setItem(KEY, JSON.stringify(empty()));
+  store.reload();
+  assert.strictEqual(store.status, 'ok');
+  assert.deepStrictEqual(store.data, empty());
+});
+
+for (const retry of ['save', 'reload']) {
+  test(`never read, then changed: ${retry}() keeps both the memory and the stored data`, () => {
+    const saved = JSON.stringify(filled());
+    const storage = fakeStorage(saved);
+    storage.failRead = true;
+    const store = create(storage);
+    store.data.decks.push('placas');
+    store.save();
+    storage.failRead = false;
+    for (const call of [retry, 'reload', 'save']) {
+      store[call]();
+      assert.notStrictEqual(store.status, 'ok');
+      assert.deepStrictEqual(store.data.decks, ['placas']);
+      assert.strictEqual(storage.raw(), saved);
+    }
+    assert.deepStrictEqual(store.import(saved), { ok: true });
+    assert.strictEqual(store.status, 'ok');
+  });
+
+  test(`never read, then changed, nothing stored: ${retry}() writes the changes`, () => {
+    const storage = fakeStorage();
+    storage.failRead = true;
+    const store = create(storage);
+    store.data.decks.push('placas');
+    store.save();
+    storage.failRead = false;
+    store[retry]();
+    assert.strictEqual(store.status, 'ok');
+    assert.deepStrictEqual(JSON.parse(storage.raw()).decks, ['placas']);
+  });
+}
+
+test('after a failed write, data saved elsewhere is not overwritten', () => {
+  const storage = fakeStorage(JSON.stringify(filled()));
+  const store = create(storage);
+  storage.failWrite = true;
+  store.data.decks.push('placas');
+  store.save();
+  storage.failWrite = false;
+  const other = JSON.stringify(empty());
+  storage.setItem(KEY, other);
+  assert.strictEqual(store.save(), false);
+  assert.strictEqual(store.status, 'unwritable');
+  assert.strictEqual(storage.raw(), other);
+});
+
+test('an import that could not be written is written by a later save', () => {
+  const storage = fakeStorage('{oops');
+  const store = create(storage);
+  storage.failWrite = true;
+  store.import(JSON.stringify(filled()));
+  storage.failWrite = false;
+  assert.strictEqual(store.save(), true);
+  assert.deepStrictEqual(JSON.parse(storage.raw()), filled());
+});
+
+const withS = (s) => withChange((d) => { d.cards['falacias/ad-hominem'].s = s; });
+
+for (const s of [0.001, 36500]) {
+  test(`import accepts s = ${s}`, () => {
+    assert.deepStrictEqual(create(fakeStorage()).import(withS(s)), { ok: true });
+  });
+}
+
+for (const s of [1e-17, 0.000999, 36500.1, 5e6, 1e9]) {
+  test(`import rejects s = ${s}`, () => {
+    assert.strictEqual(create(fakeStorage()).import(withS(s)).ok, false);
+  });
+}

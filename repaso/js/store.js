@@ -17,7 +17,7 @@
   const isDayKey = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(Date.parse(v));
 
   const isCard = (c) => isObject(c)
-    && Number.isFinite(c.s) && c.s > 0
+    && Number.isFinite(c.s) && c.s >= 0.001 && c.s <= 36500 // the range fsrs.review keeps to
     && Number.isFinite(c.d) && c.d >= 1 && c.d <= 10
     && isDayKey(c.due) && isDayKey(c.last)
     && isCount(c.reps) && isCount(c.lapses)
@@ -45,28 +45,62 @@
   }
 
   function create(storage) {
-    let unread = false; // storage could not be read, so it may hold data we must not overwrite
-    let unsaved = false; // the last write failed, so memory is newer than storage
+    let unread = false; // the last read failed, so storage may hold data we have not seen
+    let unsaved = false; // memory has changes that a save() or a write could not put in storage
     let corruptText = null;
+    let lastText; // the stored text last read or written; undefined until then
+    let cleanJson = JSON.stringify(fresh()); // memory as of the last read or write
+
+    // Whether memory holds progress that storage does not. While storage is unread, changes
+    // count even if save() was never called.
+    const hasChanges = () => corruptText === null
+      && (unsaved || (unread && JSON.stringify(store.data) !== cleanJson));
+
+    // Returns {text}, or null when storage cannot be read.
+    function readStored() {
+      try {
+        return { text: storage.getItem(KEY) };
+      } catch (e) {
+        unread = true;
+        store.status = 'unwritable';
+        return null;
+      }
+    }
 
     function write() {
+      const json = JSON.stringify(store.data);
       try {
-        storage.setItem(KEY, JSON.stringify(store.data));
+        storage.setItem(KEY, json);
       } catch (e) {
         unsaved = true;
         store.status = 'unwritable';
         return false;
       }
+      lastText = cleanJson = json;
       unsaved = false;
       store.status = 'ok';
       return true;
     }
 
+    // Writes pending changes, but only over the text this store last saw, or over nothing.
+    // Otherwise neither side is dropped, until an import or a reset.
+    function flush(text) {
+      unsaved = true;
+      if (text === lastText || (lastText === undefined && text === null)) {
+        unread = false;
+        return write();
+      }
+      store.status = 'unwritable';
+      return false;
+    }
+
     // An explicit replacement of everything, which also overrides corrupt or unread storage.
     function replace(data) {
       store.data = data;
-      unread = false;
       corruptText = null;
+      const stored = readStored(); // what is being overridden, in case the write has to be retried
+      if (stored) lastText = stored.text;
+      unread = false;
       write();
     }
 
@@ -75,8 +109,16 @@
       status: 'ok',
 
       save() {
-        if (corruptText !== null || unread) return false;
-        return write();
+        if (corruptText !== null) return false;
+        if (!unread && !unsaved) return write();
+        const stored = readStored();
+        if (!stored) {
+          if (lastText !== undefined) unsaved = true;
+          return false;
+        }
+        // Never read and nothing changed: there is nothing to save, and reload() can recover.
+        if (lastText === undefined && stored.text !== null && !hasChanges()) return false;
+        return flush(stored.text);
       },
 
       // When the stored data is corrupt, this is that text, so that it can be rescued.
@@ -92,29 +134,26 @@
       },
 
       reload() {
-        if (unsaved) return;
-        let text;
-        try {
-          text = storage.getItem(KEY);
-        } catch (e) {
-          unread = true;
-          store.status = 'unwritable';
+        const stored = readStored();
+        if (!stored) return;
+        if (hasChanges()) {
+          flush(stored.text);
           return;
         }
+        const { text } = stored;
+        const { data, error } = text === null ? { data: fresh() } : parse(text);
         unread = false;
-        corruptText = null;
-        store.status = 'ok';
-        if (text === null) {
-          store.data = fresh();
-          return;
-        }
-        const { data, error } = parse(text);
+        unsaved = false;
         if (error) {
           corruptText = text;
           store.status = 'corrupt';
-        } else {
-          store.data = data;
+          return;
         }
+        corruptText = null;
+        store.data = data;
+        lastText = text;
+        cleanJson = JSON.stringify(data);
+        store.status = 'ok';
       },
 
       reset() {

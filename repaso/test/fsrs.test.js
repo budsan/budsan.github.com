@@ -69,3 +69,21 @@ test('dayKey rolls over at 04:00 local', () => {
 test('daysBetween counts calendar days across a DST change', () => {
   assert.strictEqual(daysBetween('2026-03-28', '2026-03-30'), 2);
 });
+
+const stateWith = (s) => ({ s, d: 5, due: '2026-01-10', last: '2026-01-10', reps: 1, lapses: 0 });
+
+test('stability never exceeds 36500 days', () => {
+  for (const s of [36500, 36499, 1e9]) {
+    const n = review(stateWith(s), true, '2027-01-10');
+    assert.strictEqual(n.s, 36500);
+    assert.match(n.due, /^\d{4}-\d{2}-\d{2}$/);
+  }
+});
+
+test('stability never goes below 0.001', () => {
+  for (const s of [0.001, 1e-17]) {
+    const n = review(stateWith(s), false, '2026-01-10');
+    assert.strictEqual(n.s, 0.001);
+    assert.strictEqual(n.due, '2026-01-11');
+  }
+});

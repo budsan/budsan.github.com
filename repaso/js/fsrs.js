@@ -6,6 +6,9 @@
   const AGAIN = 1;
   const MS_PER_DAY = 86400000;
   const DAY_START_HOUR = 4;
+  // Range of a stability, in days. store.js rejects data outside it.
+  const MIN_S = 0.001;
+  const MAX_S = 36500;
 
   const toKey = (utcMs) => new Date(utcMs).toISOString().slice(0, 10);
   const toUtc = (key) => Date.parse(key + 'T00:00:00Z');
@@ -50,6 +53,7 @@
       s = W[g - 1];
       d = initialD(g);
     }
+    s = Math.min(MAX_S, Math.max(MIN_S, s));
     return {
       s,
       d,
