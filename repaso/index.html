@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="Repaso: aprende colecciones de tarjetas con repetición espaciada.">
+<title>Repaso</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23b4472f'/%3E%3Ctext x='32' y='46' font-family='Georgia,serif' font-weight='700' font-size='40' text-anchor='middle' fill='%23fff'%3E%E2%86%BB%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-screen="home">
+<main class="app">
+  <header class="top">
+    <button type="button" id="home-btn" class="ghost small" hidden>&larr; Inicio</button>
+    <h1>Repaso</h1>
+    <p class="tagline">Un poco cada día, para no olvidar.</p>
+  </header>
+
+  <noscript><p class="notice">Repaso necesita JavaScript.</p></noscript>
+
+  <div id="notice" class="notice" role="alert" hidden>
+    <p id="notice-text"></p>
+    <div class="row">
+      <button type="button" id="notice-export" class="ghost small">Exportar copia</button>
+      <button type="button" id="notice-reset" class="ghost small">Borrar datos y empezar de nuevo</button>
+    </div>
+  </div>
+
+  <!-- INICIO -->
+  <section id="screen-home" class="card" aria-labelledby="home-h">
+    <h2 id="home-h" tabindex="-1">Hoy</h2>
+
+    <div id="home-empty" hidden>
+      <p>Todavía no tienes ningún mazo. Añade alguno desde el catálogo para empezar a estudiar.</p>
+    </div>
+
+    <div id="home-today">
+      <dl class="counts">
+        <div><dt>Repasos</dt><dd id="count-reviews">0</dd></div>
+        <div><dt>Nuevas</dt><dd id="count-news">0</dd></div>
+        <div id="count-pending-box" hidden><dt>Por acertar</dt><dd id="count-pending">0</dd></div>
+      </dl>
+      <p id="home-done" class="meta" hidden>No queda nada por hoy.</p>
+      <button type="button" id="start-btn" class="primary wide">Empezar</button>
+      <button type="button" id="home-extra" class="ghost wide" hidden>Estudiar 10 nuevas más</button>
+
+      <h3>Mis mazos</h3>
+      <ul id="my-decks" class="decks"></ul>
+    </div>
+
+    <button type="button" id="catalog-btn" class="ghost wide">Catálogo de mazos</button>
+  </section>
+
+  <!-- CATÁLOGO -->
+  <section id="screen-catalog" class="card" aria-labelledby="catalog-h" hidden>
+    <h2 id="catalog-h" tabindex="-1">Catálogo</h2>
+    <p class="meta">Si quitas un mazo, su progreso se conserva por si lo vuelves a añadir.</p>
+    <ul id="all-decks" class="decks"></ul>
+  </section>
+
+  <!-- SESIÓN -->
+  <section id="screen-study" class="card" aria-labelledby="study-h" hidden>
+    <h2 id="study-h" class="sr-only">Sesión de estudio</h2>
+
+    <div id="question">
+      <p class="stats"><span id="q-deck"></span><span id="q-left"></span></p>
+      <div id="q-body" tabindex="-1"></div>
+
+      <form id="answer-form" class="type" autocomplete="off">
+        <label for="answer" class="label">Tu respuesta</label>
+        <div class="combo">
+          <input id="answer" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false"
+                 aria-controls="suggest" placeholder="Escribe para buscar…" autocomplete="off"
+                 autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done">
+          <ul id="suggest" class="suggest" role="listbox" aria-label="Sugerencias" hidden></ul>
+        </div>
+        <div id="answer-actions" class="row">
+          <button type="submit" id="submit-btn" class="primary">Responder</button>
+          <button type="button" id="skip-btn" class="ghost">No lo sé</button>
+        </div>
+      </form>
+
+      <div id="feedback" class="feedback" hidden>
+        <p id="verdict" class="verdict"></p>
+        <p id="contrast" class="contrast" hidden></p>
+        <div class="solution">
+          <p class="kicker">Respuesta</p>
+          <h3 id="fb-name"></h3>
+          <ul id="fb-aka" class="aka" aria-label="Respuestas equivalentes"></ul>
+        </div>
+        <div id="explain"></div>
+        <div class="fb-actions">
+          <button type="button" id="override-btn" class="ghost">Me equivoqué al escribir</button>
+          <button type="button" id="next-btn" class="primary">Siguiente</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="summary" hidden>
+      <h3 id="summary-h" tabindex="-1">Sesión terminada</h3>
+      <p id="summary-score" class="big"></p>
+      <p id="summary-text" class="meta"></p>
+      <button type="button" id="extra-btn" class="primary wide" hidden>Estudiar 10 nuevas más</button>
+      <button type="button" id="done-btn" class="ghost wide">Volver al inicio</button>
+    </div>
+  </section>
+
+  <div id="live" class="sr-only" aria-live="polite"></div>
+</main>
+
+<script src="js/fsrs.js"></script>
+<script src="js/answers.js"></script>
+<script src="js/catalog.js"></script>
+<script src="js/store.js"></script>
+<script src="js/queue.js"></script>
+<script src="js/card.js"></script>
+<script src="decks/falacias.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
