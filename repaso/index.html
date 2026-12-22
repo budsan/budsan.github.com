@@ -23,6 +23,7 @@
     <p id="notice-text"></p>
     <div class="row">
       <button type="button" id="notice-export" class="ghost small">Exportar copia</button>
+      <button type="button" id="notice-import" class="ghost small">Importar copia</button>
       <button type="button" id="notice-reset" class="ghost small">Borrar datos y empezar de nuevo</button>
     </div>
   </div>
@@ -50,6 +51,22 @@
     </div>
 
     <button type="button" id="catalog-btn" class="ghost wide">Catálogo de mazos</button>
+
+    <details id="data" class="data">
+      <summary>Ajustes y datos</summary>
+      <div class="limit">
+        <label for="new-per-day" class="label">Tarjetas nuevas al día</label>
+        <input id="new-per-day" type="number" min="0" max="200" step="1" inputmode="numeric">
+      </div>
+      <p class="sub">Tu progreso se guarda solo en este navegador. Exporta una copia de vez en cuando.</p>
+      <div class="row">
+        <button type="button" id="export-btn" class="ghost small">Exportar copia</button>
+        <button type="button" id="import-btn" class="ghost small">Importar copia</button>
+        <button type="button" id="reset-btn" class="ghost small">Borrar datos</button>
+      </div>
+      <p id="data-msg" class="meta" role="status"></p>
+    </details>
+    <input type="file" id="import-file" accept=".json,application/json" hidden>
   </section>
 
   <!-- CATÁLOGO -->
@@ -57,6 +74,26 @@
     <h2 id="catalog-h" tabindex="-1">Catálogo</h2>
     <p class="meta">Si quitas un mazo, su progreso se conserva por si lo vuelves a añadir.</p>
     <ul id="all-decks" class="decks"></ul>
+  </section>
+
+  <!-- OJEAR -->
+  <section id="screen-browse" class="card" aria-labelledby="browse-h" hidden>
+    <h2 id="browse-h" tabindex="-1"></h2>
+    <p class="stats"><span>Ojear: no cuenta para el repaso.</span><span id="b-pos"></span></p>
+    <div class="pager">
+      <button type="button" id="prev-btn" class="ghost" aria-label="Tarjeta anterior">&larr;</button>
+      <select id="b-pick" aria-label="Tarjeta"></select>
+      <button type="button" id="forward-btn" class="ghost" aria-label="Tarjeta siguiente">&rarr;</button>
+    </div>
+    <div id="b-variants" class="row variants" role="group" aria-label="Variantes"></div>
+    <div id="b-body"></div>
+    <div class="solution">
+      <p class="kicker">Respuesta</p>
+      <h3 id="b-name"></h3>
+      <ul id="b-aka" class="aka" aria-label="Respuestas equivalentes"></ul>
+    </div>
+    <div id="b-explain" class="explain"></div>
+    <button type="button" id="browse-back" class="ghost wide">Volver al catálogo</button>
   </section>
 
   <!-- SESIÓN -->
@@ -89,7 +126,7 @@
           <h3 id="fb-name"></h3>
           <ul id="fb-aka" class="aka" aria-label="Respuestas equivalentes"></ul>
         </div>
-        <div id="explain"></div>
+        <div id="explain" class="explain"></div>
         <div class="fb-actions">
           <button type="button" id="override-btn" class="ghost">Me equivoqué al escribir</button>
           <button type="button" id="next-btn" class="primary">Siguiente</button>
@@ -105,6 +142,12 @@
       <button type="button" id="done-btn" class="ghost wide">Volver al inicio</button>
     </div>
   </section>
+
+  <footer class="foot" lang="en">
+    <p>Plate images mostly from <a href="https://commons.wikimedia.org/" target="_blank" rel="noopener">Wikimedia Commons</a>.</p>
+    <p>Most plate images are from Wikimedia Commons under their respective free licences; a few come from a LearnableMeta map whose licence is not stated. See per-image credits.</p>
+    <p>Some plate images were edited: the state name was removed or the image was blurred.</p>
+  </footer>
 
   <div id="live" class="sr-only" aria-live="polite"></div>
 </main>

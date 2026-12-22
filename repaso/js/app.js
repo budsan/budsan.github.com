@@ -1,4 +1,4 @@
-// Screens: home, catalog and study session.
+// Screens: home, catalog, card browser and study session.
 (function () {
   const { fsrs, answers, catalog, queue, card: cardView } = globalThis.Repaso;
 
@@ -18,6 +18,8 @@
   const groupOf = (card) => answers.norm(card.answers[0]);
   const coarse = () => window.matchMedia('(pointer: coarse)').matches;
   const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const MAX_NEW_PER_DAY = 200;
+  const MAX_IMPORT_BYTES = 10 * 1024 * 1024; // far more than any backup needs
   const DOUBLE_PRESS_MS = 400; // presses this soon after a screen change are not meant for it
 
   let item = null;      // the question on screen
@@ -68,7 +70,8 @@
   // ---------- storage notice ----------
   const NOTICES = {
     corrupt: 'Los datos guardados en este navegador están dañados y no se han tocado. '
-      + 'Nada de lo que hagas ahora se guardará. Exporta una copia para rescatarlos o bórralos.',
+      + 'Nada de lo que hagas ahora se guardará. Exporta una copia para rescatarlos; '
+      + 'después, bórralos o importa una copia anterior.',
     unwritable: 'No se pueden guardar los cambios: el almacenamiento está bloqueado o lleno, '
       + 'o los datos han cambiado en otra pestaña. Exporta una copia para no perder el progreso.',
   };
@@ -81,7 +84,7 @@
   }
 
   function download() {
-    const name = store.status === 'corrupt' ? 'repaso-datos-danados' : 'repaso-copia-' + today();
+    const name = (store.status === 'corrupt' ? 'repaso-datos-danados-' : 'repaso-') + today();
     const url = URL.createObjectURL(new Blob([store.export()], { type: 'application/json' }));
     const a = el('a');
     a.href = url;
@@ -97,22 +100,82 @@
       + 'Si quieres conservar una copia, expórtala antes. ¿Borrar?');
     if (!sure) return;
     store.reset();
+    replaced(store.status === 'ok' ? 'Datos borrados.'
+      : 'Datos borrados, pero el cambio no se ha podido guardar.');
+  }
+
+  // after a reset or an import nothing on screen still holds
+  function replaced(message) {
     undo = null;
     goHome();
     renderNotice();
+    say(message);
+  }
+
+  function say(message) {
+    if (document.body.dataset.screen !== 'home') {
+      window.alert(message);
+      return;
+    }
+    $('data').open = true;
+    $('data-msg').textContent = message;
+  }
+
+  async function importFile() {
+    const file = $('import-file').files[0];
+    $('import-file').value = ''; // so that the same file can be chosen again
+    if (!file) return;
+    let text = '';
+    try {
+      if (file.size <= MAX_IMPORT_BYTES) text = await file.text();
+    } catch (e) {
+      say('No se ha podido leer el archivo. No se ha cambiado nada.');
+      return;
+    }
+    // tried on a throwaway store first, so as to ask only about a file that will be accepted
+    const nowhere = { getItem: () => null, setItem: () => {} };
+    const trial = globalThis.Repaso.store.create(nowhere).import(text);
+    if (!trial.ok) {
+      say(trial.error + ' No se ha cambiado nada.');
+      return;
+    }
+    const sure = window.confirm('La copia sustituirá todos los datos de este navegador: '
+      + 'mazos añadidos, progreso y ajustes. ¿Importar?');
+    if (!sure) return;
+    store.import(text);
+    // the import may be accepted and still not reach storage
+    replaced(store.status === 'ok' ? 'Copia importada.'
+      : 'La copia se ha cargado, pero no se ha podido guardar.');
+  }
+
+  function setLimit() {
+    const input = $('new-per-day');
+    const n = input.value === '' ? NaN : Number(input.value);
+    if (!Number.isInteger(n) || n < 0 || n > MAX_NEW_PER_DAY) {
+      input.value = store.data.settings.newPerDay;
+      say('Escribe un número entero entre 0 y ' + MAX_NEW_PER_DAY + '.');
+      return;
+    }
+    store.data.settings.newPerDay = n;
+    store.save();
+    renderNotice();
+    renderHome();
+    say(store.status === 'ok' ? 'Guardado.' : 'No se ha podido guardar.');
   }
 
   // ---------- screens ----------
   function show(screen) {
     closeSuggest();
     document.body.dataset.screen = screen;
-    for (const name of ['home', 'catalog', 'study']) $('screen-' + name).hidden = name !== screen;
+    for (const name of ['home', 'catalog', 'browse', 'study']) $('screen-' + name).hidden = name !== screen;
     $('home-btn').hidden = screen === 'home';
     window.scrollTo({ top: 0 });
   }
 
   function goHome() {
     item = null;
+    browsing = null;
+    $('data-msg').textContent = '';
     show('home');
     renderHome();
     $('home-h').focus({ preventScroll: true });
@@ -160,6 +223,7 @@
     $('start-btn').disabled = !total;
     $('home-done').hidden = total > 0;
     $('home-extra').hidden = news > 0 || !hasUnseen();
+    $('new-per-day').value = store.data.settings.newPerDay;
 
     const list = $('my-decks');
     list.replaceChildren(...decks.map((deck) => {
@@ -174,15 +238,126 @@
     list.replaceChildren(...catalog.decks().map((deck) => {
       const added = store.data.decks.includes(deck.id);
       const detail = deck.cards.length + ' tarjetas' + (added ? ' · en Mis mazos' : '');
-      return deckRow(deck, detail, deckButton(deck, added, renderCatalog, list));
+      const row = deckRow(deck, detail, deckButton(deck, added, renderCatalog, list));
+      const add = row.lastElementChild;
+      const look = button('ghost small', 'Ojear', () => goBrowse(deck));
+      look.dataset.browse = deck.id;
+      look.disabled = !deck.cards.length;
+      look.setAttribute('aria-describedby', add.getAttribute('aria-describedby'));
+      const actions = el('div', 'deck-actions');
+      actions.append(look, add);
+      row.append(actions);
+      return row;
     }));
   }
 
   function goCatalog() {
     item = null;
+    browsing = null;
     show('catalog');
     renderCatalog();
     $('catalog-h').focus({ preventScroll: true });
+  }
+
+  // ---------- card content ----------
+  function solution(name, aka, card, deck) {
+    const others = card.answers.slice(1);
+    name.lang = aka.lang = deck.lang;
+    name.textContent = card.answers[0];
+    aka.hidden = !others.length;
+    aka.replaceChildren(...others.map((a) => el('li', '', a)));
+  }
+
+  function situation(text) {
+    const node = el('div', 'situation');
+    cardView.fillText(node, text);
+    return node;
+  }
+
+  // ---------- browse ----------
+  // Looking through a deck. Nothing here reads or writes the progress.
+  let browsing = null; // { deck, index, variant }
+
+  function goBrowse(deck) {
+    item = null;
+    browsing = { deck, index: 0, variant: 0 };
+    $('b-pick').lang = deck.lang;
+    $('b-pick').replaceChildren(...deck.cards.map((c, n) => {
+      const option = el('option', '', (n + 1) + '. ' + c.answers[0]);
+      option.value = n;
+      return option;
+    }));
+    $('browse-h').lang = deck.lang;
+    $('browse-h').textContent = deck.title;
+    show('browse');
+    renderBrowse();
+    $('browse-h').focus({ preventScroll: true });
+  }
+
+  function renderBrowse() {
+    const { deck, index } = browsing;
+    const card = deck.cards[index];
+    $('b-pick').value = index;
+    $('b-pos').textContent = (index + 1) + ' de ' + deck.cards.length;
+    $('prev-btn').disabled = index === 0;
+    $('forward-btn').disabled = index === deck.cards.length - 1;
+
+    const several = card.variants.length > 1;
+    $('b-variants').hidden = !several;
+    $('b-variants').replaceChildren(...(several ? card.variants : []).map((v, n) => {
+      const node = button('ghost small', 'Variante ' + (n + 1), () => {
+        browsing.variant = n;
+        renderVariant();
+      });
+      return node;
+    }));
+    solution($('b-name'), $('b-aka'), card, deck);
+    renderVariant();
+  }
+
+  function renderVariant() {
+    const { deck, index, variant: n } = browsing;
+    const card = deck.cards[index];
+    const variant = card.variants[n];
+    [...$('b-variants').children].forEach((node, i) => node.setAttribute('aria-pressed', String(i === n)));
+    const body = $('b-body');
+    body.lang = $('b-explain').lang = deck.lang;
+    body.replaceChildren(variant.q.img
+      ? cardView.image({ src: variant.q.img, alt: variant.q.alt })
+      : situation(variant.q.text));
+    cardView.render($('b-explain'), card, variant);
+  }
+
+  // to another card of the deck, if there is one at `index`
+  function turnTo(index) {
+    if (!browsing || index < 0 || index >= browsing.deck.cards.length) return;
+    const focused = document.activeElement;
+    browsing.index = index;
+    browsing.variant = 0;
+    renderBrowse();
+    // a button that has just been disabled, or a variant of the card left, loses the focus
+    if (focused === $('prev-btn') && focused.disabled) $('forward-btn').focus();
+    else if (focused === $('forward-btn') && focused.disabled) $('prev-btn').focus();
+    else if (focused && !focused.isConnected) $('browse-h').focus({ preventScroll: true });
+    window.scrollTo({ top: 0 });
+    $('live').textContent = $('b-pos').textContent + ': ' + browsing.deck.cards[index].answers[0];
+  }
+
+  function onBrowseKey(e) {
+    if (!browsing || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    // the arrows already mean something there
+    if (e.target.closest('select, input, textarea')) return;
+    const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    turnTo(browsing.index + step);
+  }
+
+  function leaveBrowse() {
+    const { id } = browsing.deck;
+    goCatalog();
+    const from = $('all-decks').querySelector('[data-browse="' + CSS.escape(id) + '"]');
+    if (from) from.focus();
   }
 
   // ---------- session ----------
@@ -270,9 +445,7 @@
         },
       }));
     } else {
-      const situation = el('div', 'situation');
-      cardView.fillText(situation, variant.q.text);
-      body.replaceChildren(situation);
+      body.replaceChildren(situation(variant.q.text));
     }
 
     window.scrollTo({ top: 0 });
@@ -323,12 +496,7 @@
         (other.info && other.info.def) ? ': ' + other.info.def : '');
     }
 
-    $('fb-name').lang = deck.lang;
-    $('fb-name').textContent = card.answers[0];
-    const aka = card.answers.slice(1);
-    $('fb-aka').lang = deck.lang;
-    $('fb-aka').hidden = !aka.length;
-    $('fb-aka').replaceChildren(...aka.map((a) => el('li', '', a)));
+    solution($('fb-name'), $('fb-aka'), card, deck);
     $('explain').lang = deck.lang;
     cardView.render($('explain'), card, variant);
     $('override-btn').hidden = !undo;
@@ -529,6 +697,7 @@
     const screen = document.body.dataset.screen;
     if (screen === 'home') renderHome();
     else if (screen === 'catalog') renderCatalog();
+    else if (screen === 'browse') return; // shows nothing of the user's data
     else if (!item) renderSummary();
     else if (answered) {
       // the card changed elsewhere: this answer can no longer be taken back
@@ -560,6 +729,19 @@
   });
   $('notice-export').addEventListener('click', download);
   $('notice-reset').addEventListener('click', reset);
+  $('export-btn').addEventListener('click', download);
+  $('reset-btn').addEventListener('click', reset);
+  for (const id of ['import-btn', 'notice-import']) {
+    $(id).addEventListener('click', () => $('import-file').click());
+  }
+  $('import-file').addEventListener('change', importFile);
+  $('new-per-day').addEventListener('change', setLimit);
+
+  $('prev-btn').addEventListener('click', () => turnTo(browsing.index - 1));
+  $('forward-btn').addEventListener('click', () => turnTo(browsing.index + 1));
+  $('b-pick').addEventListener('change', () => turnTo(Number($('b-pick').value)));
+  $('browse-back').addEventListener('click', leaveBrowse);
+  document.addEventListener('keydown', onBrowseKey);
 
   $('answer-form').addEventListener('submit', submit);
   $('skip-btn').addEventListener('click', dontKnow);
