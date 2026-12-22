@@ -7,12 +7,13 @@
 
   const PENDING_GAP = 3; // other cards to answer before a failed one returns
 
-  // the last day each store was read for, which addExtra has no other way to know
-  const seenDay = new WeakMap();
-
-  const freshDay = (key) => ({ key, introduced: [], extra: 0, pending: [] });
-  const isStale = (day, today) => day.key !== null && day.key !== today;
-  const dayFor = (data, today) => (isStale(data.day, today) ? freshDay(today) : data.day);
+  // The day as it stands on `today`: what was introduced or asked for is for one day only,
+  // while failed cards wait until they are answered.
+  function dayFor({ day }, today) {
+    if (day.key === today) return day;
+    if (day.key === null) return { ...day, key: today };
+    return { key: today, introduced: [], extra: 0, pending: day.pending };
+  }
 
   const groupOf = (card) => answers.norm(card.answers[0]);
   const pick = (items, rng) => items[Math.floor(rng() * items.length)];
@@ -20,7 +21,6 @@
 
   // Cards of the added decks, sorted into what can be asked today.
   function view(store, catalog, today) {
-    seenDay.set(store, today);
     const { data } = store;
     const day = dayFor(data, today);
     const introducedGroups = new Set(
@@ -121,11 +121,18 @@
 
   const without = (keys, key) => keys.filter((k) => k !== key);
 
+  // A failed card answered at last keeps its s and d. If that happens after it fell due,
+  // it is scheduled again from today, or it would be asked once more straight away.
+  function recovered(state, today) {
+    if (state.due > today) return state;
+    const days = Math.max(1, Math.round(state.s));
+    return { ...state, due: fsrs.addDays(today, days), last: today };
+  }
+
   // Records an answer and saves. The result is what override() needs to take a failure back.
   function answer(store, item, ok, today, now) {
     const { data } = store;
     data.day = dayFor(data, today);
-    data.day.key = today;
     const { key } = item;
     const prev = data.cards[key] || null;
     const wasPending = prev !== null && data.day.pending.includes(key);
@@ -133,7 +140,7 @@
 
     if (wasPending) {
       // the failure was already counted: the schedule stays as it is
-      data.cards[key] = { ...prev, seen };
+      data.cards[key] = { ...(ok ? recovered(prev, today) : prev), seen };
       if (ok) data.day.pending = without(data.day.pending, key);
     } else {
       data.cards[key] = { ...fsrs.review(prev, ok, today), seen };
@@ -150,17 +157,20 @@
     const { data } = store;
     const { key, today, prev, wasPending, seen } = undo;
     if (undo.ok || !data.cards[key] || !data.day.pending.includes(key)) return;
-    if (!wasPending) data.cards[key] = { ...fsrs.review(prev, true, today), seen };
+    data.cards[key] = wasPending
+      ? recovered(data.cards[key], today)
+      : { ...fsrs.review(prev, true, today), seen };
     data.day.pending = without(data.day.pending, key);
     store.save();
   }
 
-  // More new cards for today.
-  function addExtra(store, n = 10) {
+  // Room for n more new cards today.
+  function addExtra(store, today, n = 10) {
     const { data } = store;
-    const today = seenDay.get(store);
-    if (today !== undefined && isStale(data.day, today)) data.day = freshDay(today);
-    data.day.extra += n;
+    data.day = dayFor(data, today);
+    // newPerDay may have been lowered below what is already introduced: count from there
+    const used = Math.max(0, data.day.introduced.length - data.settings.newPerDay);
+    data.day.extra = Math.max(data.day.extra, used) + n;
     store.save();
   }
 

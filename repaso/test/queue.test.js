@@ -79,7 +79,7 @@ function drain(s, day = TODAY, random = rng) {
 test('ten new cards a day, more on request', () => {
   const s = setup(deckOf('a', names(25)));
   assert.deepStrictEqual(s.counts(), { reviews: 0, news: 10, pending: 0 });
-  queue.addExtra(s.store);
+  queue.addExtra(s.store, TODAY);
   assert.strictEqual(s.counts().news, 20);
   assert.strictEqual(drain(s).length, 20);
   assert.strictEqual(s.counts().news, 0);
@@ -89,9 +89,21 @@ test('ten new cards a day, more on request', () => {
 test('extra asked on a new day is not lost with the previous day', () => {
   const s = setup(deckOf('a', names(40)));
   drain(s);
-  s.counts(TOMORROW);
-  queue.addExtra(s.store, 5);
+  queue.addExtra(s.store, TOMORROW, 5);
+  assert.strictEqual(s.store.data.day.key, TOMORROW);
   assert.strictEqual(s.counts(TOMORROW).news, 15);
+  assert.strictEqual(storeApi.create(s.storage).data.day.extra, 5);
+});
+
+test('extra gives new cards even after the daily number was lowered', () => {
+  const s = setup(deckOf('a', names(40)));
+  drain(s);
+  s.store.data.settings.newPerDay = 3;
+  assert.strictEqual(s.counts().news, 0);
+  queue.addExtra(s.store, TODAY);
+  assert.strictEqual(s.counts().news, 10);
+  queue.addExtra(s.store, TODAY);
+  assert.strictEqual(s.counts().news, 20);
 });
 
 test('reading the queue writes nothing', () => {
@@ -211,11 +223,39 @@ test('override of a failed retry only clears the pending card', () => {
   assert.strictEqual(s.counts().pending, 0);
 });
 
-test('after 30 days every due card counts, and yesterday\'s pending come back as reviews', () => {
+test('override of a retry on a later day schedules the card again too', () => {
+  const s = setup(deckOf('a', names(1)));
+  s.answer(s.next(), false);
+  const failed = state(s, 'a/c0');
+  const later = '2026-03-31';
+  queue.override(s.store, s.answer(s.next(later), false, later));
+  assert.deepStrictEqual(state(s, 'a/c0'), { ...failed, due: '2026-04-01', last: later });
+  assert.deepStrictEqual(s.counts(later), { reviews: 0, news: 0, pending: 0 });
+});
+
+test('after 30 days every due card counts', () => {
   const s = setup(deckOf('a', names(10)));
   drain(s);
-  s.answer({ key: 'a/c0', variant: { id: 'v1' } }, false);
   assert.deepStrictEqual(s.counts('2026-03-31'), { reviews: 10, news: 0, pending: 0 });
+});
+
+test('a failed card stays pending on later days until it is answered', () => {
+  const s = setup(deckOf('a', names(1)));
+  s.answer(s.next(), false);
+  const failed = state(s, 'a/c0');
+  const later = '2026-03-31';
+  assert.deepStrictEqual(s.counts(later), { reviews: 0, news: 0, pending: 1 });
+  const item = s.next(later);
+  assert.strictEqual(item.isPending, true);
+  s.answer(item, false, later);
+  assert.deepStrictEqual(state(s, 'a/c0'), failed);
+  assert.deepStrictEqual(s.store.data.day, { key: later, introduced: [], extra: 0, pending: ['a/c0'] });
+  queue.addExtra(s.store, '2026-04-01');
+  assert.deepStrictEqual(s.store.data.day.pending, ['a/c0']);
+  s.answer(s.next('2026-04-01'), true, '2026-04-01');
+  // same stability and difficulty, scheduled again from the day it was answered
+  assert.deepStrictEqual(state(s, 'a/c0'), { ...failed, due: '2026-04-02', last: '2026-04-01' });
+  assert.deepStrictEqual(s.counts('2026-04-01'), { reviews: 0, news: 0, pending: 0 });
 });
 
 test('progress of missing cards and removed decks is ignored, and comes back', () => {
@@ -230,9 +270,10 @@ test('progress of missing cards and removed decks is ignored, and comes back', (
   assert.deepStrictEqual(s.counts(), { reviews: 0, news: 0, pending: 0 });
   assert.strictEqual(s.next(), null);
   assert.strictEqual(s.counts('2026-04-01').reviews, 3);
+  assert.strictEqual(s.counts('2026-04-01').pending, 0);
   s.store.data.decks = ['a', 'b'];
   assert.strictEqual(s.counts().pending, 1);
-  assert.strictEqual(s.counts('2026-04-01').reviews, 6);
+  assert.deepStrictEqual(s.counts('2026-04-01'), { reviews: 5, news: 0, pending: 1 });
 });
 
 test('variants rotate', () => {

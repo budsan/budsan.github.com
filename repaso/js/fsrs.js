@@ -64,7 +64,7 @@
     };
   }
 
-  const api = { dayKey, daysBetween, review };
+  const api = { dayKey, daysBetween, addDays, review };
   globalThis.Repaso = globalThis.Repaso || {};
   globalThis.Repaso.fsrs = api;
   if (typeof module !== 'undefined') module.exports = api;
