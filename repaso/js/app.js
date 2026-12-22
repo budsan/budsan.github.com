@@ -18,11 +18,13 @@
   const groupOf = (card) => answers.norm(card.answers[0]);
   const coarse = () => window.matchMedia('(pointer: coarse)').matches;
   const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const DOUBLE_PRESS_MS = 400;
+  const DOUBLE_PRESS_MS = 400; // presses this soon after a screen change are not meant for it
 
   let item = null;      // the question on screen
   let answered = false;
   let answeredAt = 0;
+  let shownAt = 0;      // when the question could first be seen
+  const skipped = new Set(); // cards left out of this session: their image did not load
   let undo = null;      // what takes the last failure back
   let snapshot = '';    // the stored state of the card on screen, to notice changes from other tabs
   let lastGroup;
@@ -186,6 +188,7 @@
   // ---------- session ----------
   function startSession() {
     stats = { ok: 0, fail: 0 };
+    skipped.clear();
     show('study');
     nextCard();
   }
@@ -205,11 +208,10 @@
     $('q-left').textContent = left === 1 ? 'Queda 1' : 'Quedan ' + left;
   }
 
-  function nextCard(skipped) {
+  function nextCard() {
     closeSuggest();
-    const found = queue.next(store, catalog, today(), lastGroup);
-    // if the only card left is the one just skipped, the session is over
-    if (!found || found.key === skipped) return renderSummary();
+    const found = queue.next(store, catalog, today(), lastGroup, Math.random, skipped);
+    if (!found) return renderSummary();
     item = found;
     answered = false;
     snapshot = stateOf(item.key);
@@ -218,9 +220,17 @@
   }
 
   function skipImage() {
+    skipped.add(item.key);
     lastGroup = groupOf(item.card);
-    nextCard(item.key);
+    nextCard();
   }
+
+  // whether the question can be answered
+  function setReady(ready) {
+    for (const id of ['answer', 'submit-btn', 'skip-btn']) $(id).disabled = !ready;
+  }
+
+  const tooSoon = (since) => performance.now() - since < DOUBLE_PRESS_MS;
 
   function renderQuestion() {
     const { deck, variant, isNew } = item;
@@ -236,7 +246,8 @@
     $('answer-actions').hidden = false;
     const input = $('answer');
     input.value = '';
-    input.disabled = false;
+    setReady(!variant.q.img);
+    shownAt = performance.now();
     input.className = '';
     input.lang = deck.lang;
 
@@ -248,7 +259,15 @@
         actions: [skip],
         // a question that cannot be seen cannot be answered
         onError: () => { if (current() && !answered) $('answer-form').hidden = true; },
-        onLoad: () => { if (current() && !answered) $('answer-form').hidden = false; },
+        onLoad: () => {
+          if (!current() || answered) return;
+          $('answer-form').hidden = false;
+          setReady(true);
+          shownAt = performance.now();
+          // unless the user has moved elsewhere meanwhile
+          const at = document.activeElement;
+          if (!coarse() && (at === document.body || body.contains(at))) input.focus({ preventScroll: true });
+        },
       }));
     } else {
       const situation = el('div', 'situation');
@@ -258,12 +277,12 @@
 
     window.scrollTo({ top: 0 });
     // on touch screens focusing the input would open the keyboard over the question
-    (coarse() ? body : input).focus({ preventScroll: true });
+    (coarse() || input.disabled ? body : input).focus({ preventScroll: true });
   }
 
   function submit(event) {
     event.preventDefault();
-    if (answered || !item) return;
+    if (answered || !item || tooSoon(shownAt)) return;
     const verdict = answers.evaluate($('answer').value, item.card, item.deck, pool);
     if (verdict) score(verdict);
   }
@@ -345,11 +364,14 @@
     $('next-btn').focus({ preventScroll: true });
   }
 
-  function next(event) {
-    if (!answered) return;
-    // a second Enter right after answering (event.detail is 0 for the keyboard)
-    if (event.detail === 0 && performance.now() - answeredAt < DOUBLE_PRESS_MS) return;
+  function next() {
+    // not the second half of a double Enter or double tap
+    if (!answered || tooSoon(answeredAt)) return;
     nextCard();
+  }
+
+  function dontKnow() {
+    if (!tooSoon(shownAt)) score({ result: 'fail' });
   }
 
   function renderSummary() {
@@ -359,10 +381,16 @@
     const total = stats.ok + stats.fail;
     $('summary-score').hidden = !total;
     $('summary-score').textContent = stats.ok + ' / ' + total;
-    $('summary-text').textContent = total
+    // whether there would be something left if no card had been skipped
+    const blocked = skipped.size > 0 && queue.next(store, catalog, today(), lastGroup) !== null;
+    const tally = total
       ? (stats.ok === 1 ? '1 acierto' : stats.ok + ' aciertos') + ' y '
         + (stats.fail === 1 ? '1 fallo' : stats.fail + ' fallos') + ' en esta sesión.'
-      : 'No hay nada que estudiar ahora.';
+      : '';
+    const unloaded = blocked
+      ? 'Quedan tarjetas cuyas imágenes no se han podido cargar. Inténtalo más tarde.' : '';
+    $('summary-text').textContent = [tally, unloaded].filter(Boolean).join(' ')
+      || 'No hay nada que estudiar ahora.';
     $('extra-btn').hidden = !hasUnseen() || queue.counts(store, catalog, today()).news > 0;
     window.scrollTo({ top: 0 });
     $('summary-h').focus({ preventScroll: true });
@@ -534,7 +562,7 @@
   $('notice-reset').addEventListener('click', reset);
 
   $('answer-form').addEventListener('submit', submit);
-  $('skip-btn').addEventListener('click', () => score({ result: 'fail' }));
+  $('skip-btn').addEventListener('click', dontKnow);
   $('override-btn').addEventListener('click', override);
   $('next-btn').addEventListener('click', next);
   // a held Enter must not go through the following buttons and questions
@@ -554,6 +582,12 @@
 
   window.addEventListener('storage', (e) => {
     if (e.key !== null && e.key !== 'repaso-data') return;
+    store.reload();
+    repaint();
+  });
+  // a page restored from the back/forward cache has missed any change made meanwhile
+  window.addEventListener('pageshow', (e) => {
+    if (!e.persisted) return;
     store.reload();
     repaint();
   });

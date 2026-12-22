@@ -297,3 +297,29 @@ test('pending cards survive a new Store over the same storage', () => {
   assert.strictEqual(queue.counts(reopened, s.catalog, TODAY).pending, 1);
   assert.deepStrictEqual(reopened.data.day.pending, [item.key]);
 });
+
+test('next leaves out skipped cards, also pending ones, until none is left', () => {
+  const s = setup(deckOf('a', names(3)));
+  const skip = new Set();
+  const nextKey = () => {
+    const item = queue.next(s.store, s.catalog, TODAY, null, rng, skip);
+    return item && item.key;
+  };
+  s.answer(s.next(), false); // a/c0 is now pending
+  const seen = [];
+  for (let key = nextKey(); key && seen.length < 10; key = nextKey()) {
+    seen.push(key);
+    skip.add(key);
+  }
+  assert.deepStrictEqual([...seen].sort(), ['a/c0', 'a/c1', 'a/c2']);
+  assert.ok(s.next(), 'without skip the cards are still there');
+});
+
+test('a skipped new card does not use up the daily ration', () => {
+  const s = setup(deckOf('a', names(3)));
+  s.store.data.settings.newPerDay = 1;
+  const first = s.next();
+  const other = queue.next(s.store, s.catalog, TODAY, null, rng, new Set([first.key]));
+  assert.ok(other);
+  assert.notStrictEqual(other.key, first.key);
+});

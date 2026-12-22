@@ -25,6 +25,7 @@
   // onLoad and onError let the caller react as well.
   function image({ src, alt }, { onLoad, onError, actions = [] } = {}) {
     const box = el('div', 'pic');
+    box.tabIndex = -1; // holds the focus while a retry is loading
     function load() {
       const img = el('img');
       img.alt = alt || '';
@@ -34,11 +35,16 @@
         fail.setAttribute('role', 'alert');
         const retry = el('button', 'ghost small', 'Reintentar');
         retry.type = 'button';
-        retry.addEventListener('click', load);
+        retry.addEventListener('click', () => {
+          load();
+          box.focus({ preventScroll: true });
+        });
         const row = el('div', 'row');
         row.append(retry, ...actions);
         fail.append(el('p', '', 'No se ha podido cargar la imagen.'), row);
+        const retried = document.activeElement === box;
         box.replaceChildren(fail);
+        if (retried) retry.focus({ preventScroll: true });
         if (onError) onError();
       });
       img.src = src;

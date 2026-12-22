@@ -88,7 +88,8 @@
     return card.variants.reduce((best, v) => (at(v) < at(best) ? v : best));
   }
 
-  function next(store, catalog, today, lastGroup, rng = Math.random) {
+  // `skip` holds keys that must not be offered, such as cards whose image does not load.
+  function next(store, catalog, today, lastGroup, rng = Math.random, skip = new Set()) {
     const v = view(store, catalog, today);
     const seenTimes = Object.values(store.data.cards).map(lastSeen);
     const gap = (e) => seenTimes.filter((t) => t > lastSeen(e.state)).length;
@@ -101,7 +102,8 @@
       (allowed) => waiting.find(allowed),
     ];
     let entry = null;
-    for (const allowed of [(e) => e.group !== lastGroup, () => true]) {
+    const wanted = (e) => !skip.has(e.key);
+    for (const allowed of [(e) => wanted(e) && e.group !== lastGroup, wanted]) {
       for (const source of sources) {
         entry = source(allowed);
         if (entry) break;
