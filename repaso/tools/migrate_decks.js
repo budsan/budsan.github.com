@@ -62,9 +62,12 @@ function falacias() {
 
 // definitions used instead of the designs sentence of plates/facts.js, which does not fit the deck
 const DEFS = {
+  'New York': 'The current plate, issued since June 2020, shows Niagara Falls and the New York City ' +
+    "skyline under a gold 'Excelsior' motto on white. The pictured Empire Gold plate (2010-2020) came " +
+    'before it.',
   Hawaii: "Since 2025 the name is spelled 'HAWAIʻI', with the okina; the black-on-white rainbow " +
     "design with 'Aloha State' otherwise continues the 1991 plate.",
-  'New Mexico': 'New Mexico has two standard designs: a yellow plate with a red serial, a yucca and ' +
+  'New Mexico': 'New Mexico has two common designs: a yellow plate with a red serial, a yucca and ' +
     'zigzag bands (1991), and a turquoise plate with a yellow serial and the Zia sun symbol.',
 };
 

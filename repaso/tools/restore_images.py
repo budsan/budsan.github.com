@@ -208,7 +208,7 @@ def generate(args):
         ledger_file.write_text(json.dumps(ledger, indent=1), encoding="utf-8")
         total = sum(call_["usd"] for call_ in ledger)
         print(record["status"], name, record.get("raw_size", ""), f"(spent ~${total:.2f})")
-        if status in (401, 403, 429):
+        if status in (401, 402, 403, 429):
             sys.exit(f"HTTP {status}: stopping, no retry")
         time.sleep(0.5)
 
@@ -216,11 +216,12 @@ def generate(args):
 def paste_boxes(base, result, boxes):
     """base with only the boxes taken from result, matched in colour to what surrounds them."""
     width, height = base.size
-    feather = max(1, width / 500)
     output = base.copy()
     for x0, y0, x1, y1 in boxes:
         box = (round(x0 * width), round(y0 * height), round(x1 * width), round(y1 * height))
         margin = round(width / 100) + 2
+        # a small box gets a narrow edge, or what it has to cover would show through
+        feather = max(1, min(width / 500, (box[3] - box[1]) / 16))
         ring = Image.new("L", base.size, 0)
         draw = ImageDraw.Draw(ring)
         draw.rectangle((box[0] - margin, box[1] - margin, box[2] + margin, box[3] + margin), fill=255)
@@ -246,12 +247,12 @@ def apply(work):
     """Writes the accepted results into the deck images and records them in generated.json."""
     verdicts = read_json(work / "verdicts.json", {})
     record_file = TOOLS / "generated.json"
-    generated = read_json(record_file, {})
+    generated = {}  # rebuilt from the verdicts, so that a withdrawn result leaves the record
     for entry in manifest():
         name = entry["name"]
         orig = accepted(work, verdicts, name)
         name_free = accepted(work, verdicts, name, ("nameless",))
-        folders = set(generated.get(name, []))
+        folders = set()
         if orig:
             image = load(orig)
             save_webp(image, "orig", name)

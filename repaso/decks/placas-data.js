@@ -304,7 +304,7 @@ globalThis.Repaso.placas = [
       {
         "id": "hawaii-1991",
         "label": "Rainbow, 1991-2025 (older design)",
-        "credit": "Author not stated (uploaded by Tigerdude), Public domain, https://commons.wikimedia.org/wiki/File:1991_Hawaii_license_plate_MNG_728.jpg | Edited: restored with generative AI (Gemini); the state name was removed the same way in the name-free version.",
+        "credit": "Author not stated (uploaded by Tigerdude), Public domain, https://commons.wikimedia.org/wiki/File:1991_Hawaii_license_plate_MNG_728.jpg | Edited: the state name was removed with generative AI (Gemini) in the name-free version.",
         "hasNl": true
       }
     ]
@@ -663,7 +663,7 @@ globalThis.Repaso.placas = [
       {
         "id": "mississippi",
         "label": "Current standard",
-        "credit": "SuperSonic337, CC0, https://commons.wikimedia.org/wiki/File:Mississippi_2024_license_plate.jpg | Edited: restored with generative AI (Gemini); the state name was removed the same way in the name-free version.",
+        "credit": "SuperSonic337, CC0, https://commons.wikimedia.org/wiki/File:Mississippi_2024_license_plate.jpg",
         "hasNl": true
       }
     ]
@@ -752,7 +752,7 @@ globalThis.Repaso.placas = [
       {
         "id": "nebraska",
         "label": "Sesquicentennial, 2017-2022 (older design)",
-        "credit": "Ryansmith64, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:2017_Nebraska_License_Plate.jpg | Edited: restored with generative AI (Gemini); the state name was removed the same way in the name-free version.",
+        "credit": "Ryansmith64, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:2017_Nebraska_License_Plate.jpg",
         "hasNl": true
       }
     ]
@@ -846,7 +846,7 @@ globalThis.Repaso.placas = [
       "New Mexico"
     ],
     "info": {
-      "def": "New Mexico has two standard designs: a yellow plate with a red serial, a yucca and zigzag bands (1991), and a turquoise plate with a yellow serial and the Zia sun symbol.",
+      "def": "New Mexico has two common designs: a yellow plate with a red serial, a yucca and zigzag bands (1991), and a turquoise plate with a yellow serial and the Zia sun symbol.",
       "lines": [
         "Nickname: Land of Enchantment",
         "New Mexico requires a plate on the rear only (since 1961)."
@@ -866,8 +866,8 @@ globalThis.Repaso.placas = [
       },
       {
         "id": "new-mexico-2",
-        "label": "Yellow yucca (1991 design)",
-        "credit": "Walser.FL, CC0, https://commons.wikimedia.org/wiki/File:2025_New_Mexico_RV_License_Plate.jpg | Edited: the state name was removed from the plate and the registration sticker in the nameless version. | Edited: the RV lettering was removed, and the state name in the name-free version, with generative AI (Gemini).",
+        "label": "Recreational vehicle version of the yellow design (1991)",
+        "credit": "Walser.FL, CC0, https://commons.wikimedia.org/wiki/File:2025_New_Mexico_RV_License_Plate.jpg | Edited: the state name was removed from the plate and the registration sticker in the nameless version.",
         "hasNl": true
       }
     ]
@@ -878,7 +878,7 @@ globalThis.Repaso.placas = [
       "New York"
     ],
     "info": {
-      "def": "The June 2020 Excelsior plate shows Niagara Falls and the New York City skyline under a gold 'Excelsior' motto on white.",
+      "def": "The current plate, issued since June 2020, shows Niagara Falls and the New York City skyline under a gold 'Excelsior' motto on white. The pictured Empire Gold plate (2010-2020) came before it.",
       "lines": [
         "Nickname: Excelsior",
         "New York requires plates on both the front and rear."
@@ -890,12 +890,6 @@ globalThis.Repaso.placas = [
       ]
     },
     "variants": [
-      {
-        "id": "new-york-excelsior",
-        "label": "Excelsior (current standard)",
-        "credit": "Brettmans, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:School_Van_Plates.jpg | Edited: the serial and bottom legend were replaced, and the state name removed in the name-free version, with generative AI (Gemini).",
-        "hasNl": true
-      },
       {
         "id": "new-york",
         "label": "Empire Gold, 2010-2020 (older design)",
